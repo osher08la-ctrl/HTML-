@@ -1,0 +1,1618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Bedrock Addon Maker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#dce9d2; --bg2:#c4dcb4; --panel:#f5f7ec; --panel2:#e9efdb; --ink:#1e2b18; --muted:#54634c;
+        --line:#2c3a26; --grass:#4f9e2c; --grass-d:#35701b; --dirt:#8a5a33; --diamond:#159a8c;
+        --gold:#d99a16; --red:#c0392b; --slot:#d8dcc9; --slot-line:#9aa48c; --input:#ffffff;
+        --shadow:rgba(30,43,24,.28); --chip:#ffffff;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#12180f; --bg2:#0c110a; --panel:#1d2619; --panel2:#242f20; --ink:#e9f2df; --muted:#a7b89b;
+          --line:#060906; --grass:#5cb53a; --grass-d:#3d7d24; --dirt:#a06a3c; --diamond:#2bb3a3;
+          --gold:#e5ac2e; --red:#e05a4a; --slot:#2b3626; --slot-line:#46543d; --input:#141c11;
+          --shadow:rgba(0,0,0,.5); --chip:#26321f;
+        }
+      }
+      *{box-sizing:border-box}
+      [hidden]{display:none!important}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0; color:var(--ink);
+        font-family:"Public Sans",system-ui,-apple-system,sans-serif;
+        background:
+          linear-gradient(180deg,var(--bg) 0,var(--bg2) 340px,var(--bg) 720px);
+        padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 84px);
+      }
+      @media(min-width:920px){body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}}
+      h1,h2,h3,.pix{font-family:"Silkscreen",monospace;letter-spacing:.01em}
+      button,input,select,textarea{font:inherit;color:inherit}
+      button{cursor:pointer}
+      :focus-visible{outline:3px solid var(--diamond);outline-offset:2px}
+      .wrap{max-width:1180px;margin:0 auto;padding:18px 14px 40px}
+      /* ---------- hero ---------- */
+      .hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:10px 2px 18px}
+      .hero-text{flex:1 1 320px;min-width:0}
+      .hero h1{font-size:clamp(26px,5.4vw,44px);line-height:1.12;margin:0 0 8px;text-shadow:3px 3px 0 var(--shadow)}
+      .hero p{margin:0;color:var(--muted);font-size:16px;line-height:1.5;max-width:56ch}
+      .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+      .chip{background:var(--chip);border:2px solid var(--line);padding:5px 10px;font-weight:700;font-size:13px;box-shadow:3px 3px 0 var(--shadow)}
+      .chip.hot{background:var(--grass);color:#fff}
+      .cube-scene{width:150px;height:150px;flex:0 0 auto;display:grid;place-items:center;perspective:600px}
+      .cube{width:92px;height:92px;position:relative;transform-style:preserve-3d;transform:rotateX(-22deg) rotateY(-32deg);animation:spin 14s linear infinite}
+      @media(prefers-reduced-motion:reduce){.cube{animation:none}}
+      @keyframes spin{from{transform:rotateX(-22deg) rotateY(-32deg)}to{transform:rotateX(-22deg) rotateY(328deg)}}
+      .face{position:absolute;inset:0;border:3px solid rgba(0,0,0,.35);image-rendering:pixelated;background-size:cover}
+      .face.top{transform:rotateX(90deg) translateZ(46px);filter:brightness(1.12)}
+      .face.front{transform:translateZ(46px)}
+      .face.right{transform:rotateY(90deg) translateZ(46px);filter:brightness(.78)}
+      .face.back{transform:rotateY(180deg) translateZ(46px);filter:brightness(.65)}
+      .face.left{transform:rotateY(-90deg) translateZ(46px);filter:brightness(.85)}
+      /* ---------- layout & cards ---------- */
+      .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+      @media(min-width:920px){.grid{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+      .card{background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 var(--shadow);padding:16px;margin-bottom:16px}
+      .card h2{font-size:17px;margin:0 0 4px}
+      .card .sub{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.45}
+      .side{position:static}
+      @media(min-width:920px){.side{position:sticky;top:14px}}
+      /* ---------- forms ---------- */
+      label{display:block;font-weight:700;font-size:13px;margin:0 0 5px}
+      .hint{font-weight:400;color:var(--muted);font-size:12px}
+      input[type=text],input[type=number],select,textarea{
+        width:100%;min-height:44px;padding:9px 10px;background:var(--input);
+        border:2px solid var(--line);border-radius:0;box-shadow:inset 2px 2px 0 var(--shadow);
+      }
+      textarea{min-height:64px;resize:vertical}
+      input[type=range]{width:100%;min-height:36px;accent-color:var(--grass)}
+      input[type=color]{width:56px;height:44px;padding:2px;background:var(--input);border:2px solid var(--line);cursor:pointer}
+      .row{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+      @media(min-width:560px){.row.c2{grid-template-columns:1fr 1fr}.row.c3{grid-template-columns:1fr 1fr 1fr}}
+      .check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:14px;cursor:pointer}
+      .check input{width:24px;height:24px;accent-color:var(--grass);flex:0 0 auto}
+      .val{font-family:"Silkscreen",monospace;font-size:13px;color:var(--grass-d)}
+      @media(prefers-color-scheme:dark){.val{color:var(--grass)}}
+      /* tabs */
+      .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}
+      @media(min-width:640px){.tabs{grid-template-columns:repeat(6,1fr)}}
+      .tab{
+        min-height:52px;border:3px solid var(--line);background:var(--panel2);font-family:"Silkscreen",monospace;
+        font-size:12.5px;font-weight:700;box-shadow:0 4px 0 var(--shadow);padding:6px 1px;
+      }
+      .tab[aria-selected=true]{background:var(--grass);color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.22)}
+      .tab:active{transform:translateY(2px)}
+      .tab-wrap{display:flex;min-width:0}
+      .tab-wrap .tab{flex:1 1 auto;min-width:0}
+      .tab-plus{
+        flex:0 0 38px;min-height:52px;border:3px solid var(--line);border-left:none;
+        background:#f5b301;color:#231a02;font-size:20px;font-weight:900;line-height:1;
+        box-shadow:0 4px 0 var(--shadow);padding:6px 0;
+      }
+      .tab-plus.active{background:var(--grass);color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.22)}
+      .tab-plus:active{transform:translateY(2px)}
+      @media(max-width:639px){
+        .tab{font-size:11.5px;padding:6px 0}
+        .tab-plus{flex-basis:34px;font-size:18px}
+      }
+      #makeH{scroll-margin-top:84px}
+      .panel[hidden]{display:none}
+      /* buttons */
+      .btn{
+        display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
+        padding:10px 16px;border:3px solid var(--line);background:var(--panel2);font-weight:800;
+        box-shadow:0 4px 0 var(--shadow);text-decoration:none;
+      }
+      .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+      .btn.primary{background:var(--grass);color:#fff}
+      .btn.diamond{background:var(--diamond);color:#fff}
+      .btn.danger{background:var(--red);color:#fff}
+      .btn.small{min-height:40px;padding:6px 12px;font-size:14px}
+      .btn[disabled]{opacity:.45;cursor:not-allowed}
+      .btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+      .btnrow .grow{flex:1 1 200px}
+      /* texture studio */
+      .studio{display:grid;grid-template-columns:1fr;gap:14px;background:var(--panel2);border:3px solid var(--line);padding:14px;margin:14px 0}
+      @media(min-width:640px){.studio{grid-template-columns:auto minmax(0,1fr)}}
+      .paint-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+      #paintCanvas{
+        width:min(256px,72vw);height:min(256px,72vw);image-rendering:pixelated;touch-action:none;cursor:crosshair;
+        border:3px solid var(--line);background:
+          repeating-conic-gradient(#c9c9c9 0% 25%,#f2f2f2 0% 50%) 0 0/24px 24px;
+      }
+      .studio-tools{display:flex;flex-direction:column;gap:10px;min-width:0}
+      .toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      .toolrow .btn.small{min-height:44px}
+      .drop{
+        border:3px dashed var(--slot-line);padding:14px;text-align:center;background:var(--panel);
+        font-weight:700;font-size:14px;line-height:1.45;
+      }
+      .drop.over{border-color:var(--grass);background:var(--panel2)}
+      .drop .hint{display:block;margin-top:2px}
+      .preview-box{display:flex;align-items:center;gap:16px;background:var(--panel);border:2px solid var(--slot-line);padding:12px}
+      .slot{width:76px;height:76px;flex:0 0 auto;background:var(--slot);border:3px solid var(--slot-line);box-shadow:inset 3px 3px 0 rgba(0,0,0,.18),inset -3px -3px 0 rgba(255,255,255,.35);display:grid;place-items:center}
+      .slot img{width:62px;height:62px;image-rendering:pixelated}
+      .mini-cube{width:76px;height:76px;flex:0 0 auto;display:grid;place-items:center;perspective:400px}
+      .mini-cube .cube{width:52px;height:52px;animation:none;transform:rotateX(-24deg) rotateY(-34deg)}
+      .mini-cube .face.top{transform:rotateX(90deg) translateZ(26px)}
+      .mini-cube .face.front{transform:translateZ(26px)}
+      .mini-cube .face.right{transform:rotateY(90deg) translateZ(26px)}
+      .mob-fig{width:76px;height:96px;flex:0 0 auto;position:relative}
+      .mob-fig div{position:absolute;image-rendering:pixelated;background-repeat:no-repeat;border:2px solid rgba(0,0,0,.3)}
+      .mob-head{left:18px;top:0;width:40px;height:40px}
+      .mob-body{left:18px;top:40px;width:40px;height:34px}
+      .mob-leg-l{left:18px;top:74px;width:19px;height:22px}
+      .mob-leg-r{left:39px;top:74px;width:19px;height:22px}
+      .preview-cap{font-size:13px;color:var(--muted);line-height:1.45}
+      .preview-cap b{color:var(--ink)}
+      /* recipe grid */
+      .craft{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
+      .craft-grid{display:grid;grid-template-columns:repeat(3,58px);gap:6px}
+      .cell{
+        width:58px;height:58px;background:var(--slot);border:3px solid var(--slot-line);
+        box-shadow:inset 3px 3px 0 rgba(0,0,0,.18),inset -3px -3px 0 rgba(255,255,255,.35);
+        display:grid;place-items:center;padding:2px;
+      }
+      .cell img{width:46px;height:46px;image-rendering:pixelated;pointer-events:none}
+      .cell .vanilla{font-family:"Silkscreen",monospace;font-size:11px;line-height:1.15;text-align:center;pointer-events:none;overflow:hidden}
+      .arrow{font-size:30px;font-weight:800}
+      .result-slot{width:72px;height:72px}
+      .result-slot img{width:58px;height:58px}
+      /* creations list */
+      .counts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+      .count{background:var(--panel2);border:2px solid var(--line);padding:3px 9px;font-size:13px;font-weight:700}
+      .count-plus{min-height:38px;cursor:pointer}
+      .count-plus span{font-weight:900;color:var(--grass-d)}
+      @media(prefers-color-scheme:dark){.count-plus span{color:var(--grass)}}
+      .count-plus:active{transform:translateY(1px)}
+      .empty{border:3px dashed var(--slot-line);padding:20px 14px;text-align:center;color:var(--muted);line-height:1.55}
+      .empty .pix{color:var(--ink);font-size:15px;display:block;margin-bottom:6px}
+      .creation{display:flex;gap:12px;border:3px solid var(--line);background:var(--panel2);padding:10px;margin-bottom:10px;align-items:flex-start}
+      .creation .thumb{width:56px;height:56px;flex:0 0 auto;background:var(--slot);border:2px solid var(--slot-line);display:grid;place-items:center}
+      .creation .thumb img{width:48px;height:48px;image-rendering:pixelated}
+      .rainbow-quick{margin:0 0 14px}
+      .rainbow-quick-label{display:block;font-weight:800;margin-bottom:8px}
+      .rainbow-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      @media(min-width:640px){.rainbow-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      .rainbow-btn{background:linear-gradient(90deg,#d93a2b,#e67e22,#d9a400,#3f9e2c,#1f8ac0,#7a4fa3);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65);min-height:44px}
+      @keyframes rainbowHue{to{filter:hue-rotate(360deg)}}
+      .rainbow-anim{animation:rainbowHue 1.6s linear infinite}
+      @media (prefers-reduced-motion: reduce){.rainbow-anim{animation:none}}
+      .creation .thumb .vanilla{font-family:"Silkscreen",monospace;font-size:11px;text-align:center;padding:2px;overflow-wrap:anywhere}
+      .creation-main{flex:1;min-width:0}
+      .creation-main b{display:block;font-size:15px;overflow-wrap:anywhere}
+      .badge{display:inline-block;background:var(--dirt);color:#fff;font-size:11px;font-weight:800;padding:1px 7px;margin:3px 4px 3px 0;text-transform:uppercase;letter-spacing:.04em}
+      .badge.item{background:var(--diamond)} .badge.block{background:var(--grass-d)} .badge.mob{background:#7a4fa3} .badge.recipe{background:var(--gold);color:#231a02} .badge.lucky{background:#f5b301;color:#231a02} .badge.command{background:#2e6fd8}
+      .cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+      .creation{flex-wrap:wrap}
+      .creation-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;width:100%}
+      .creation-actions .icon-btn{flex:1 1 70px}
+      .icon-btn{min-width:44px;min-height:40px;border:2px solid var(--line);background:var(--panel);font-weight:800;font-size:13px;padding:4px 8px}
+      /* export + steps */
+      .export-big{width:100%;min-height:60px;font-size:17px;font-family:"Silkscreen",monospace}
+      .file-ready{margin-top:14px;border:3px solid var(--line);background:var(--panel2);padding:14px;box-shadow:inset 0 0 0 3px var(--grass);scroll-margin:16px 0 120px}
+      .file-ready-title{font-family:"Silkscreen",monospace;font-size:15px;margin-bottom:6px}
+      .file-name{font-weight:800;overflow-wrap:anywhere}
+      .file-meta{color:var(--muted);font-size:13.5px;line-height:1.45;margin:2px 0 12px}
+      .file-save{height:auto;text-align:center;overflow-wrap:anywhere;line-height:1.3}
+      #fileShareBtn{width:100%;margin-bottom:10px}
+      #fileSaveLink.small{width:100%}
+      .file-hint{color:var(--muted);font-size:13px;line-height:1.5;margin:10px 0 0}
+      .ask-marcus{border:3px solid var(--line);background:var(--panel2);padding:14px;box-shadow:inset 0 0 0 3px var(--diamond);margin-bottom:14px}
+      .ask-marcus h3{font-family:"Silkscreen",monospace;font-size:16px;margin:0 0 10px;line-height:1.35}
+      .ask-marcus ol{margin:0;padding-left:22px;line-height:1.6;font-size:14.5px}
+      .ask-marcus ol li{margin-bottom:6px}
+      .ask-marcus p{color:var(--muted);font-size:13.5px;line-height:1.55;margin:10px 0 0}
+      .ask-marcus p b{color:var(--ink)}
+      .desktop-fallback{width:100%;height:auto;text-align:center;line-height:1.35}
+      #exportBtn{margin-bottom:14px}
+      ol.steps{margin:0;padding-left:22px;line-height:1.65;font-size:14.5px}
+      ol.steps li{margin-bottom:6px}
+      code{font-family:ui-monospace,Menlo,monospace;background:var(--panel2);padding:1px 5px;border:1px solid var(--slot-line);font-size:.92em;overflow-wrap:anywhere}
+      .toast{
+        position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 96px);
+        background:var(--ink);color:var(--panel);border:3px solid var(--line);padding:12px 16px;font-weight:700;
+        max-width:min(92vw,480px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;
+        box-shadow:5px 5px 0 var(--shadow);line-height:1.4;
+      }
+      @media(min-width:920px){.toast{bottom:28px}}
+      .toast.show{opacity:1;transform:translate(-50%,0)}
+      .bottom-bar{
+        position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:3px solid var(--line);
+        padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+        display:flex;gap:10px;align-items:center;
+      }
+      .bottom-bar .info{font-weight:800;font-size:14px;flex:1;min-width:0}
+      .bottom-bar .btn{min-height:52px}
+      @media(min-width:920px){.bottom-bar{display:none}}
+      .toggle-grid{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
+      .toggle-chip{min-height:44px;padding:8px 12px;border:3px solid var(--line);background:var(--panel2);
+        font-weight:800;font-size:14px;box-shadow:0 3px 0 var(--shadow);opacity:.55}
+      .toggle-chip[aria-pressed=true]{opacity:1;background:var(--gold);color:#231a02}
+      .toggle-chip.good[aria-pressed=true]{background:var(--grass);color:#fff}
+      .toggle-chip.bad[aria-pressed=true]{background:var(--red);color:#fff}
+      .toggle-chip:active{transform:translateY(2px)}
+      .luck-result{border:3px solid var(--line);background:var(--panel2);padding:12px 14px;font-weight:700;
+        line-height:1.45;margin-top:12px;min-height:52px;display:flex;align-items:center}
+      .luck-result.pop{animation:luckpop .45s ease}
+      @keyframes luckpop{0%{transform:scale(.96) rotate(-1deg)}55%{transform:scale(1.03) rotate(1deg)}100%{transform:scale(1)}}
+      @media(prefers-reduced-motion:reduce){.luck-result.pop{animation:none}}
+      .btn.gold{background:#f5b301;color:#231a02}
+      .minihead{font-family:"Silkscreen",monospace;font-size:14px;margin:20px 0 8px;padding-top:16px;border-top:3px dashed var(--slot-line)}
+      .minihead:first-of-type{border-top:none;padding-top:0}
+      .ai-box{border:3px dashed var(--gold);background:var(--panel2);padding:12px;margin-bottom:6px}
+      .ai-box textarea{min-height:76px}
+      .ai-plan{margin:10px 0 0;padding-left:20px;line-height:1.55;font-size:14px}
+      .ai-plan:empty{display:none}
+      .drop-row{display:grid;grid-template-columns:1fr;gap:8px;border:2px solid var(--slot-line);background:var(--panel2);padding:10px;margin-bottom:8px}
+      @media(min-width:640px){.drop-row{grid-template-columns:minmax(0,1.6fr) 76px 76px 96px auto;align-items:end}}
+      .drop-row label{font-size:12px}
+      .drop-row input[type=number]{min-height:44px}
+      .gen-off{opacity:.45}
+      .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+      .idea-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+      @media(min-width:640px){.idea-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      .idea-btn{min-height:52px;padding:8px 6px;border:3px solid var(--line);background:var(--panel);
+        font-weight:800;font-size:13.5px;line-height:1.25;box-shadow:0 3px 0 var(--shadow);overflow-wrap:anywhere}
+      .idea-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+      .idea-btn .cmdname{display:block;font-family:ui-monospace,Menlo,monospace;font-weight:700;
+        font-size:12px;color:var(--muted);margin-top:2px}
+      .cmd-input{display:flex;align-items:stretch}
+      .cmd-input .slash{display:grid;place-items:center;padding:0 12px;background:var(--panel2);
+        border:2px solid var(--line);border-right:none;font-family:"Silkscreen",monospace;font-size:18px}
+      .cmd-input input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:17px;font-weight:700}
+    
+      /* ---------- Mods menu shell (standalone .html file) ---------- */
+      .shell-bar{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;
+        background:#2c4a1e;color:#fff;border-bottom:3px solid #1e2b18;
+        padding:8px 14px;padding-top:calc(8px + env(safe-area-inset-top,0px));
+        box-shadow:0 3px 0 rgba(30,43,24,.35)}
+      .shell-bar .shell-status{flex:1;min-width:0;font-weight:800;font-size:14px;line-height:1.3}
+      .shell-bar .btn{min-height:44px;padding:8px 14px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+      .shell-bar .btn.html-btn{background:var(--gold);color:#241a02}
+      .menu-wrap{max-width:1180px;margin:0 auto;padding:22px 14px 48px}
+      .menu-wrap h1{font-size:clamp(28px,5.4vw,44px);line-height:1.12;margin:0 0 8px;text-shadow:3px 3px 0 var(--shadow)}
+      .menu-lede{color:var(--muted);font-size:16px;line-height:1.55;max-width:58ch;margin:0 0 18px}
+      .new-mod{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+      .new-mod input{flex:1 1 240px;min-height:52px;border:3px solid var(--line);background:var(--input);
+        color:var(--ink);padding:10px 12px;font-size:16px}
+      .menu-note{border:3px solid var(--grass-d);background:var(--panel2);padding:12px 14px;font-weight:700;margin:0 0 16px}
+      .mods-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:18px}
+      @media(min-width:640px){.mods-grid{grid-template-columns:repeat(2,1fr)}}
+      @media(min-width:980px){.mods-grid{grid-template-columns:repeat(3,1fr)}}
+      .mod-card{background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 var(--shadow);
+        padding:16px;display:flex;flex-direction:column;gap:10px}
+      .mod-card .mod-head{display:flex;gap:12px;align-items:flex-start}
+      .mod-icon{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;font-size:30px;
+        background:var(--slot);border:3px solid var(--line)}
+      .mod-card h2{font-size:18px;margin:2px 0 2px;overflow-wrap:anywhere}
+      .mod-meta{color:var(--muted);font-weight:700;font-size:14px;margin:0}
+      .mod-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+      .mod-actions .btn{min-height:48px;padding:8px 12px;flex:1 1 auto}
+      .mod-actions .btn.danger{background:transparent;color:var(--red);border-color:var(--red)}
+      .mod-actions .btn.danger.confirm{background:var(--red);color:#fff}
+      .empty-mods{text-align:center;padding:44px 16px;color:var(--muted);font-weight:700}
+      .empty-mods .big{font-size:44px;display:block;margin-bottom:8px}
+      .how-card{margin-top:22px}
+      .how-card ol{margin:8px 0 0;padding-left:22px;line-height:1.6;color:var(--muted)}
+      .how-card li{margin-bottom:6px}
+      .menu-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+    </style>
+  </head>
+  <body>
+    <header class="shell-bar">
+      <button type="button" class="btn primary" id="backBtn" hidden>⬅ Mods</button>
+      <div class="shell-status" id="shellStatus" role="status">🎮 Your mods</div>
+      <button type="button" class="btn html-btn" id="downloadHtmlBtn" aria-label="Download this maker as an HTML file with all your mods saved inside it">⬇ .html file</button>
+    </header>
+
+    <section id="menuView" class="menu-wrap" aria-labelledby="menuH">
+      <h1 id="menuH">Make lots of mods</h1>
+      <p class="menu-lede">Every mod is <b>saved separately</b> in this menu. Open one, build items,
+        blocks, lucky blocks, mobs, recipes and commands, then jump back here — each mod keeps
+        its own creations and drafts. Export any mod and the <b>full .mcaddon auto-downloads</b>:
+        in <b>Safari</b> it lands in Downloads with its real name, ready to open in Minecraft.</p>
+
+      <form class="card" id="newModForm">
+        <h2>＋ New mod</h2>
+        <p class="sub">It opens straight in the maker, empty and ready. Rename it inside anytime — the menu follows.</p>
+        <div class="new-mod">
+          <input type="text" id="newModName" maxlength="60" autocomplete="off"
+                 placeholder="Name your mod (optional) — e.g. Rainbow World" aria-label="New mod name" />
+          <button type="submit" class="btn primary" id="newModBtn">＋ Make a new mod</button>
+        </div>
+      </form>
+
+      <p class="menu-note" id="menuNote" role="status" hidden></p>
+      <div class="mods-grid" id="modsGrid"></div>
+      <div class="empty-mods" id="emptyMods" hidden>
+        <span class="big" aria-hidden="true">🌱</span>
+        No mods yet. Make your first one above — it saves itself in this menu as you build.
+      </div>
+
+      <section class="card how-card" aria-labelledby="howH">
+        <h2 id="howH">Keep your mods in this .html file</h2>
+        <ol>
+          <li><b>Make lots of mods</b> — each one is saved separately in the menu above while this file is open.</li>
+          <li>Tap <b>⬇ .html file</b> in the top bar: it downloads <b>bedrock-addon-maker.html</b> with
+              <b>all your mods saved inside it</b>. Open that file anytime (Safari is best) and your mods are right here.</li>
+          <li>Inside a mod, tap <b>⬇ Export .mcaddon</b> — the download <b>starts by itself</b>, one full
+              .mcaddon file. In Safari: ↓ downloads arrow → tap the file → Share → <b>Minecraft</b>.</li>
+        </ol>
+        <div class="menu-tools">
+          <button type="button" class="btn" id="importBackupBtn">📂 Open a backup (.json) as a mod</button>
+          <input type="file" id="importBackupInput" accept="application/json,.json" class="sr-only" aria-label="Open a project backup as a mod" />
+        </div>
+      </section>
+    </section>
+
+    <div id="editorView" hidden>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="hero-text">
+          <h1>Make your own Bedrock addon</h1>
+          <p>Design items, blocks, mobs, crafting recipes, <b>lucky blocks</b> and your own <b>custom commands</b> like <code>/luckyrain</code>. Tell the AI helper what your lucky block — or your command — should do, turn any photo into a pixel texture, then tap <b>⬇ Export .mcaddon</b> and the whole pack <b>auto-downloads as one full .mcaddon file</b> — in Safari it lands in Downloads ready to open in Minecraft. <b>Every mod is saved separately</b> in the Mods menu — tap <b>⬇ .html file</b> (top bar) to save all your mods inside this file, then reopen that file anytime to keep building.</p>
+          <div class="chips">
+            <span class="chip hot">💾 Mods menu — each mod saved</span>
+            <span class="chip hot">No ads</span>
+            <span class="chip">No account</span>
+            <span class="chip">Import images</span>
+            <span class="chip">AI lucky blocks</span>
+            <span class="chip">World generation</span>
+            <span class="chip">Custom drops</span>
+            <span class="chip">Pixel painter</span>
+            <span class="chip">Custom /commands</span>
+            <span class="chip">36 surprises</span>
+            <span class="chip">One .mcaddon file</span>
+          </div>
+        </div>
+        <div class="cube-scene" aria-hidden="true">
+          <div class="cube" id="heroCube">
+            <div class="face top"></div><div class="face front"></div><div class="face right"></div>
+            <div class="face back"></div><div class="face left"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <div>
+          <!-- Pack settings -->
+          <section class="card" aria-labelledby="packH">
+            <h2 id="packH">1 · Your pack</h2>
+            <p class="sub">This name shows up in Minecraft's pack list.</p>
+            <div class="row c2">
+              <div>
+                <label for="packName">Pack name</label>
+                <input type="text" id="packName" value="My Addon" maxlength="48" autocomplete="off" />
+              </div>
+              <div>
+                <label for="namespace">Namespace <span class="hint">(ID prefix, lowercase)</span></label>
+                <input type="text" id="namespace" value="my_addon" maxlength="24" autocomplete="off" spellcheck="false" />
+              </div>
+            </div>
+            <div>
+              <label for="packDesc">Description</label>
+              <input type="text" id="packDesc" value="Made with Bedrock Addon Maker" maxlength="80" autocomplete="off" />
+            </div>
+          </section>
+
+          <!-- Editor -->
+          <section class="card" aria-labelledby="makeH">
+            <h2 id="makeH">2 · Make something</h2>
+            <p class="sub">Pick a type, give it a texture, tune it, and add it to your pack. Tap <b>＋</b> on a category to start another item, block, mob, lucky block, recipe or command.</p>
+            <div class="rainbow-quick" aria-label="Rainbow quick start">
+              <span class="rainbow-quick-label">🌈 Rainbow quick start — tap one, tweak it, add it:</span>
+              <div class="rainbow-quick-grid">
+                <button type="button" class="btn small rainbow-btn" data-rainbow-preset="item">🌈 Rainbow item</button>
+                <button type="button" class="btn small rainbow-btn" data-rainbow-preset="block">🌈 Rainbow block</button>
+                <button type="button" class="btn small rainbow-btn" data-rainbow-preset="lucky">🌈 Rainbow lucky block</button>
+                <button type="button" class="btn small rainbow-btn" data-rainbow-preset="ore">⛏️ Rainbow ore</button>
+              </div>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Creation type">
+              <div class="tab-wrap" role="presentation"><button class="tab" role="tab" id="tab-item" aria-selected="true" data-kind="item">Item</button><button type="button" class="tab-plus" data-add-kind="item" aria-label="Add another item" title="Add another item">＋</button></div>
+              <div class="tab-wrap" role="presentation"><button class="tab" role="tab" id="tab-block" aria-selected="false" data-kind="block">Block</button><button type="button" class="tab-plus" data-add-kind="block" aria-label="Add another block" title="Add another block">＋</button></div>
+              <div class="tab-wrap" role="presentation"><button class="tab" role="tab" id="tab-mob" aria-selected="false" data-kind="mob">Mob</button><button type="button" class="tab-plus" data-add-kind="mob" aria-label="Add another mob" title="Add another mob">＋</button></div>
+              <div class="tab-wrap" role="presentation"><button class="tab" role="tab" id="tab-lucky" aria-selected="false" data-kind="lucky">Lucky</button><button type="button" class="tab-plus" data-add-kind="lucky" aria-label="Add another lucky block" title="Add another lucky block">＋</button></div>
+              <div class="tab-wrap" role="presentation"><button class="tab" role="tab" id="tab-recipe" aria-selected="false" data-kind="recipe">Recipe</button><button type="button" class="tab-plus" data-add-kind="recipe" aria-label="Add another recipe" title="Add another recipe">＋</button></div>
+              <div class="tab-wrap" role="presentation"><button class="tab" role="tab" id="tab-command" aria-selected="false" data-kind="command">Command</button><button type="button" class="tab-plus" data-add-kind="command" aria-label="Add another command" title="Add another command">＋</button></div>
+            </div>
+
+            <!-- ITEM -->
+            <div class="panel" id="panel-item" role="tabpanel" aria-labelledby="tab-item">
+              <div class="row c2">
+                <div><label for="itemName">Item name</label><input type="text" id="itemName" placeholder="e.g. Ruby" maxlength="40" autocomplete="off" /></div>
+                <div><label for="itemId">Item ID</label><input type="text" id="itemId" placeholder="ruby" maxlength="32" autocomplete="off" spellcheck="false" /></div>
+              </div>
+              <div class="row c3">
+                <div><label for="itemType">Type</label>
+                  <select id="itemType">
+                    <option value="normal">Normal item</option>
+                    <option value="food">Food</option>
+                    <option value="weapon">Weapon</option>
+                    <option value="tool">Tool</option>
+                  </select></div>
+                <div><label for="itemCategory">Creative tab</label>
+                  <select id="itemCategory">
+                    <option value="items">Items</option>
+                    <option value="equipment">Equipment</option>
+                    <option value="construction">Construction</option>
+                    <option value="nature">Nature</option>
+                  </select></div>
+                <div><label for="itemStack">Max stack <span class="val" id="itemStackVal">64</span></label>
+                  <input type="range" id="itemStack" min="1" max="64" value="64" /></div>
+              </div>
+              <div class="row c3" id="foodFields" hidden>
+                <div><label for="itemNutrition">Hunger restored <span class="val" id="itemNutritionVal">4</span> <span class="hint">(2 = 1 drumstick)</span></label>
+                  <input type="range" id="itemNutrition" min="1" max="20" value="4" /></div>
+                <div><label for="itemSaturation">Saturation</label>
+                  <select id="itemSaturation">
+                    <option value="0.3">Low</option>
+                    <option value="0.6" selected>Normal</option>
+                    <option value="1.2">High</option>
+                    <option value="2">Super</option>
+                  </select></div>
+                <div><label for="itemFoodEffect">Effect when eaten</label>
+                  <select id="itemFoodEffect">
+                    <option value="">None</option>
+                    <option value="speed">Speed</option>
+                    <option value="strength">Strength</option>
+                    <option value="regeneration">Regeneration</option>
+                    <option value="jump_boost">Jump Boost</option>
+                    <option value="night_vision">Night Vision</option>
+                    <option value="haste">Haste</option>
+                    <option value="poison">Poison (prank!)</option>
+                  </select></div>
+              </div>
+              <div class="row c2" id="gearFields" hidden>
+                <div><label for="itemDamage">Damage <span class="val" id="itemDamageVal">7</span></label>
+                  <input type="range" id="itemDamage" min="1" max="30" value="7" /></div>
+                <div><label for="itemDurability">Durability <span class="val" id="itemDurabilityVal">500</span></label>
+                  <input type="range" id="itemDurability" min="10" max="3000" step="10" value="500" /></div>
+              </div>
+              <label class="check"><input type="checkbox" id="itemGlint" /> Enchanted glint (shiny like an enchanted item)</label>
+              <label class="check"><input type="checkbox" id="itemRainbow" /> 🌈 Rainbow animated texture — a gem that constantly changes colors <span class="hint">(animates here; in Minecraft it uses the flipbook animation — item icons animate on versions that support it)</span></label>
+            </div>
+
+            <!-- BLOCK -->
+            <div class="panel" id="panel-block" role="tabpanel" aria-labelledby="tab-block" hidden>
+              <div class="row c2">
+                <div><label for="blockName">Block name</label><input type="text" id="blockName" placeholder="e.g. Ruby Block" maxlength="40" autocomplete="off" /></div>
+                <div><label for="blockId">Block ID</label><input type="text" id="blockId" placeholder="ruby_block" maxlength="32" autocomplete="off" spellcheck="false" /></div>
+              </div>
+              <div class="ai-box">
+                <label for="blockAiText">✨ Tell AI what this block should do</label>
+                <textarea id="blockAiText" placeholder="e.g. Generate rarely underground in veins of 4, glow bright, drop 2 diamonds, make it red"></textarea>
+                <div class="btnrow" style="margin-top:10px">
+                  <button type="button" class="btn gold grow" id="blockAiBtn">✨ AI, set up my block</button>
+                </div>
+                <ul class="ai-plan" id="blockAiPlan" aria-live="polite"></ul>
+                <p class="hint" style="margin:8px 0 0">Plain English works — generation, drops, glow, hardness and color. It sets the controls below; you can still tweak everything by hand.</p>
+              </div>
+              <div class="row c3">
+                <div><label for="blockHardness">Hardness <span class="val" id="blockHardnessVal">3</span> <span class="hint">sec to mine</span></label>
+                  <input type="range" id="blockHardness" min="0" max="30" step="0.5" value="3" /></div>
+                <div><label for="blockLight">Glow <span class="val" id="blockLightVal">0</span> <span class="hint">15 = glowstone+</span></label>
+                  <input type="range" id="blockLight" min="0" max="15" value="0" /></div>
+                <div><label for="blockBlast">Blast resistance <span class="val" id="blockBlastVal">6</span></label>
+                  <input type="range" id="blockBlast" min="0" max="200" step="1" value="6" /></div>
+              </div>
+              <div class="row c2">
+                <div><label for="blockSound">Sound</label>
+                  <select id="blockSound">
+                    <option value="stone">Stone</option><option value="wood">Wood</option>
+                    <option value="grass">Grass / dirt</option><option value="glass">Glass</option>
+                    <option value="metal">Metal</option><option value="sand">Sand</option>
+                    <option value="snow">Snow</option><option value="cloth">Wool</option>
+                  </select></div>
+                <div><label for="blockCategory">Creative tab</label>
+                  <select id="blockCategory">
+                    <option value="construction">Construction</option>
+                    <option value="nature">Nature</option>
+                    <option value="items">Items</option>
+                  </select></div>
+              </div>
+              <div class="row c3">
+                <div><label for="blockDrop">Drops when mined</label><select id="blockDrop"></select></div>
+                <div><label for="blockRender">Texture style</label>
+                  <select id="blockRender">
+                    <option value="opaque">Solid</option>
+                    <option value="alpha_test">See-through holes</option>
+                    <option value="blend">Glass-like</option>
+                  </select></div>
+                <div><label for="blockFriction">Slipperiness <span class="val" id="blockFrictionVal">Normal</span></label>
+                  <input type="range" id="blockFriction" min="0.4" max="0.98" step="0.02" value="0.6" /></div>
+              </div>
+              <label class="check"><input type="checkbox" id="blockUnbreakable" /> Unbreakable (like bedrock)</label>
+              <label class="check"><input type="checkbox" id="blockRainbow" /> 🌈 Rainbow animated texture — constantly changes colors in Minecraft</label>
+              <label class="check"><input type="checkbox" id="blockOre" /> ⛏️ Ore mode — generates underground in veins, drops gems + XP bottles when mined</label>
+              <div class="row c2">
+                <div><label for="blockDropCount">Drop amount <span class="val" id="blockDropCountVal">1</span> <span class="hint">max per mine</span></label>
+                  <input type="range" id="blockDropCount" min="1" max="16" value="1" /></div>
+              </div>
+              <h3 class="minihead">🌍 World generation</h3>
+              <label class="check"><input type="checkbox" id="blockGenEnabled" /> Generate naturally in the world (like an ore)</label>
+              <div id="blockGenFields" class="gen-off">
+                <div class="row c3">
+                  <div><label for="blockGenZone">Where it generates</label>
+                    <select id="blockGenZone">
+                      <option value="surface">Near the surface</option>
+                      <option value="underground" selected>Underground</option>
+                      <option value="deep">Deep underground</option>
+                      <option value="nether">The Nether</option>
+                      <option value="end">The End</option>
+                      <option value="everywhere">Everywhere</option>
+                    </select></div>
+                  <div><label for="blockGenRarity">How rare</label>
+                    <select id="blockGenRarity">
+                      <option value="plentiful">Everywhere (very common)</option>
+                      <option value="common">Common</option>
+                      <option value="uncommon" selected>Uncommon</option>
+                      <option value="rare">Rare</option>
+                      <option value="very_rare">Very rare</option>
+                      <option value="legendary">Legendary (super rare)</option>
+                    </select></div>
+                  <div><label for="blockGenCluster">Vein size <span class="val" id="blockGenClusterVal">4</span> <span class="hint">blocks together</span></label>
+                    <input type="range" id="blockGenCluster" min="1" max="12" value="4" /></div>
+                </div>
+                <div class="row c2">
+                  <div><label for="blockGenMinY">Lowest height (Y)</label><input type="number" id="blockGenMinY" min="-64" max="320" value="-32" /></div>
+                  <div><label for="blockGenMaxY">Highest height (Y)</label><input type="number" id="blockGenMaxY" min="-64" max="320" value="48" /></div>
+                </div>
+                <p class="hint" id="blockGenSummary" style="margin:0"></p>
+              </div>
+            </div>
+
+            <!-- MOB -->
+            <div class="panel" id="panel-mob" role="tabpanel" aria-labelledby="tab-mob" hidden>
+              <div class="row c2">
+                <div><label for="mobName">Mob name</label><input type="text" id="mobName" placeholder="e.g. Ruby Golem" maxlength="40" autocomplete="off" /></div>
+                <div><label for="mobId">Mob ID</label><input type="text" id="mobId" placeholder="ruby_golem" maxlength="32" autocomplete="off" spellcheck="false" /></div>
+              </div>
+              <div class="row c3">
+                <div><label for="mobHealth">Health <span class="val" id="mobHealthVal">40</span> <span class="hint">20 = 10 hearts</span></label>
+                  <input type="range" id="mobHealth" min="1" max="500" value="40" /></div>
+                <div><label for="mobSpeed">Speed <span class="val" id="mobSpeedVal">0.25</span></label>
+                  <input type="range" id="mobSpeed" min="0.05" max="0.6" step="0.01" value="0.25" /></div>
+                <div><label for="mobAttack">Attack damage <span class="val" id="mobAttackVal">6</span></label>
+                  <input type="range" id="mobAttack" min="0" max="40" value="6" /></div>
+              </div>
+              <div class="row c3">
+                <div><label for="mobScale">Size <span class="val" id="mobScaleVal">1×</span></label>
+                  <input type="range" id="mobScale" min="0.4" max="3" step="0.1" value="1" /></div>
+                <div><label for="mobDrop">Drops when defeated</label><select id="mobDrop"></select></div>
+                <div><label for="mobEgg">Spawn egg color</label><input type="color" id="mobEgg" value="#c0392b" /></div>
+              </div>
+              <label class="check"><input type="checkbox" id="mobHostile" checked /> Hostile — hunts and attacks players</label>
+              <label class="check"><input type="checkbox" id="mobFlying" /> Flying mob — flies around like a bat or bee</label>
+              <p class="hint" style="margin:4px 0 0">Texture tip: import a 64×64 skin for a perfect fit, or any image and it wraps onto the body.</p>
+            </div>
+
+            <!-- LUCKY BLOCK -->
+            <div class="panel" id="panel-lucky" role="tabpanel" aria-labelledby="tab-lucky" hidden>
+              <div class="row c2">
+                <div><label for="luckyName">Lucky block name</label><input type="text" id="luckyName" placeholder="e.g. Lucky Block" maxlength="40" autocomplete="off" /></div>
+                <div><label for="luckyId">Lucky block ID</label><input type="text" id="luckyId" placeholder="lucky_block" maxlength="32" autocomplete="off" spellcheck="false" /></div>
+              </div>
+              <div class="ai-box">
+                <label for="luckyAiText">✨ Tell AI what it should do</label>
+                <textarea id="luckyAiText" placeholder="e.g. Make it red, no bad things, drop 5 diamonds and 3 emeralds, spawn a pig, generate rarely near the surface, and say &quot;JACKPOT!&quot;"></textarea>
+                <div class="btnrow" style="margin-top:10px">
+                  <button type="button" class="btn gold grow" id="luckyAiBtn">✨ AI, set up my lucky block</button>
+                </div>
+                <ul class="ai-plan" id="luckyAiPlan" aria-live="polite"></ul>
+                <p class="hint" style="margin:8px 0 0">Plain English works — drops, surprises, generation, luck, color, even “no explosions”. It sets every control below for you; tweak anything by hand after.</p>
+              </div>
+              <h3 class="minihead">🍀 When you break it</h3>
+              <label>Style preset <span class="hint">— sets the luck and surprises for you</span></label>
+              <div class="toggle-grid" id="luckyPresets">
+                <button type="button" class="toggle-chip" data-preset="balanced" aria-pressed="true">Balanced</button>
+                <button type="button" class="toggle-chip good" data-preset="luckyDay" aria-pressed="false">Lucky Day</button>
+                <button type="button" class="toggle-chip bad" data-preset="cursed" aria-pressed="false">Cursed</button>
+                <button type="button" class="toggle-chip" data-preset="chaos" aria-pressed="false">Chaos</button>
+                <button type="button" class="toggle-chip good" data-preset="safe" aria-pressed="false">Safe (no bad things)</button>
+              </div>
+              <div class="row c2">
+                <div><label for="luckyLuck">Good-luck chance <span class="val" id="luckyLuckVal">55%</span></label>
+                  <input type="range" id="luckyLuck" min="0" max="100" step="5" value="55" /></div>
+                <div><label for="luckyExplosion">Explosion power <span class="val" id="luckyExplosionVal">3</span> <span class="hint">(4 = TNT)</span></label>
+                  <input type="range" id="luckyExplosion" min="1" max="8" step="0.5" value="3" /></div>
+              </div>
+              <label>Surprises when broken <span class="hint" id="luckyOutcomeCount">— tap to turn each one on or off</span></label>
+              <div class="toolrow" style="margin-bottom:8px">
+                <button type="button" class="btn small" data-lucky-bulk="all">Turn all on</button>
+                <button type="button" class="btn small" data-lucky-bulk="good">Good only</button>
+                <button type="button" class="btn small" data-lucky-bulk="bad">Bad only</button>
+                <button type="button" class="btn small" data-lucky-bulk="none">Turn all off</button>
+              </div>
+              <div class="toggle-grid" id="luckyOutcomes"></div>
+              <div class="row c3">
+                <div><label for="luckyTreasure">Bonus treasure prize</label><select id="luckyTreasure"></select></div>
+                <div><label for="luckyTreasureCount">Max bonus treasure <span class="val" id="luckyTreasureCountVal">3</span></label>
+                  <input type="range" id="luckyTreasureCount" min="1" max="16" value="3" /></div>
+                <div><label for="luckyMob">Surprise mob</label><select id="luckyMob"></select></div>
+              </div>
+              <div class="row c3">
+                <div><label for="luckyRolls">Surprises per break <span class="val" id="luckyRollsVal">1</span></label>
+                  <input type="range" id="luckyRolls" min="1" max="3" value="1" /></div>
+                <div><label for="luckyDelay">Surprise delay <span class="val" id="luckyDelayVal">0s</span></label>
+                  <input type="range" id="luckyDelay" min="0" max="5" step="1" value="0" /></div>
+                <div><label for="luckySound">Break sound</label>
+                  <select id="luckySound">
+                    <option value="levelup">Level-up chime</option>
+                    <option value="pop">Pop</option>
+                    <option value="orb">XP orb</option>
+                    <option value="none">No sound</option>
+                  </select></div>
+              </div>
+              <div class="row c2">
+                <div><label for="luckyMessage">Message when broken <span class="hint">(optional)</span></label>
+                  <input type="text" id="luckyMessage" placeholder="e.g. JACKPOT!" maxlength="80" autocomplete="off" /></div>
+                <div><label for="luckyHardness">Break speed <span class="val" id="luckyHardnessVal">0.4</span> <span class="hint">sec to break</span></label>
+                  <input type="range" id="luckyHardness" min="0" max="5" step="0.2" value="0.4" /></div>
+              </div>
+              <label class="check"><input type="checkbox" id="luckyKeepBlock" /> Infinite block — it comes back after every break</label>
+              <label class="check"><input type="checkbox" id="luckyRainbow" /> 🌈 Rainbow animated texture — constantly changes colors in Minecraft</label>
+              <label class="check"><input type="checkbox" id="luckyBroadcast" /> Tell everyone in the world when it's broken</label>
+              <h3 class="minihead">🎁 What it drops</h3>
+              <p class="sub" style="margin-bottom:10px">These drops roll every time the block breaks, on top of the surprise. 100% chance = it drops every single time.</p>
+              <div id="luckyDropRows"></div>
+              <div class="btnrow" style="margin-top:0">
+                <button type="button" class="btn small" id="addDropBtn">＋ Add a drop</button>
+                <button type="button" class="btn small" id="clearDropsBtn">Drop nothing extra</button>
+              </div>
+              <h3 class="minihead">🌍 World generation</h3>
+              <label class="check"><input type="checkbox" id="luckyGenEnabled" checked /> Generate naturally in the world</label>
+              <div id="luckyGenFields">
+                <div class="row c3">
+                  <div><label for="luckyGenZone">Where it generates</label>
+                    <select id="luckyGenZone">
+                      <option value="surface" selected>Near the surface</option>
+                      <option value="underground">Underground</option>
+                      <option value="deep">Deep underground</option>
+                      <option value="nether">The Nether</option>
+                      <option value="end">The End</option>
+                      <option value="everywhere">Everywhere</option>
+                    </select></div>
+                  <div><label for="luckyGenRarity">How rare</label>
+                    <select id="luckyGenRarity">
+                      <option value="plentiful">Everywhere (very common)</option>
+                      <option value="common">Common</option>
+                      <option value="uncommon">Uncommon</option>
+                      <option value="rare" selected>Rare</option>
+                      <option value="very_rare">Very rare</option>
+                      <option value="legendary">Legendary (super rare)</option>
+                    </select></div>
+                  <div><label for="luckyGenCluster">Blocks together <span class="val" id="luckyGenClusterVal">1</span></label>
+                    <input type="range" id="luckyGenCluster" min="1" max="8" value="1" /></div>
+                </div>
+                <div class="row c2">
+                  <div><label for="luckyGenMinY">Lowest height (Y)</label><input type="number" id="luckyGenMinY" min="-64" max="320" value="52" /></div>
+                  <div><label for="luckyGenMaxY">Highest height (Y)</label><input type="number" id="luckyGenMaxY" min="-64" max="320" value="110" /></div>
+                </div>
+                <p class="hint" id="luckyGenSummary" style="margin:0"></p>
+              </div>
+              <label class="check"><input type="checkbox" id="luckyAutoRecipe" checked /> Also add its crafting recipe (8 gold ingots in a ring)</label>
+              <div class="btnrow">
+                <button type="button" class="btn gold grow" id="testLuckBtn">Test break — roll the luck</button>
+              </div>
+              <div class="luck-result" id="luckResult" aria-live="polite">Place it, break it, and something random happens. Tap Test break to preview a roll.</div>
+              <p class="hint" style="margin:10px 0 0">In Minecraft: find one generated in the world (explore new chunks!), or place your own and break it. Treasure, mobs, explosions, lightning… you never know.</p>
+            </div>
+
+            <!-- RECIPE -->
+            <div class="panel" id="panel-recipe" role="tabpanel" aria-labelledby="tab-recipe" hidden>
+              <div class="row c3">
+                <div><label for="recipeType">Recipe type</label>
+                  <select id="recipeType">
+                    <option value="shaped">Crafting table</option>
+                    <option value="shapeless">Shapeless crafting</option>
+                    <option value="furnace">Furnace smelting</option>
+                  </select></div>
+                <div><label for="recipeIngredient">Ingredient</label><select id="recipeIngredient"></select></div>
+                <div><label for="recipeResult">Crafts</label><select id="recipeResult"></select></div>
+              </div>
+              <div class="row c2">
+                <div id="recipeCountWrap"><label for="recipeCount">Amount crafted <span class="val" id="recipeCountVal">1</span></label>
+                  <input type="range" id="recipeCount" min="1" max="64" value="1" /></div>
+                <p class="hint" id="recipeTypeHint" style="align-self:end;margin:0 0 12px">The pattern matters, like a real crafting table recipe.</p>
+              </div>
+              <div id="patternWrap">
+              <label id="patternLabel">Pattern <span class="hint">— tap squares to place the picked ingredient; other squares keep theirs</span></label>
+              <div class="craft">
+                <div class="craft-grid" id="craftGrid" role="group" aria-label="Crafting pattern"></div>
+                <div class="arrow" aria-hidden="true">→</div>
+                <div class="cell result-slot" id="resultSlot" aria-label="Recipe result"></div>
+              </div>
+              <div class="toolrow" style="margin-top:10px">
+                <button type="button" class="btn small" data-pattern="full">Fill all 9</button>
+                <button type="button" class="btn small" data-pattern="ring">Ring</button>
+                <button type="button" class="btn small" data-pattern="cross">Cross</button>
+                <button type="button" class="btn small" data-pattern="clear">Clear</button>
+              </div>
+              <p class="hint" id="recipeIngredientsUsed" aria-live="polite" style="margin:10px 0 0"></p>
+              </div>
+            </div>
+
+            <!-- COMMAND -->
+            <div class="panel" id="panel-command" role="tabpanel" aria-labelledby="tab-command" hidden>
+              <div class="row c2">
+                <div><label for="commandName">Command name</label>
+                  <div class="cmd-input"><span class="slash" aria-hidden="true">/</span><input type="text" id="commandName" placeholder="luckyrain" maxlength="32" autocomplete="off" spellcheck="false" /></div>
+                  <p class="hint" style="margin:6px 0 0">Lowercase letters, numbers and _ — like <code>/luckyrain</code>, <code>/pigparty</code> or <code>/godmode</code>.</p></div>
+                <div><label for="commandMessage">Message when used <span class="hint">(optional)</span></label>
+                  <input type="text" id="commandMessage" placeholder="e.g. LUCKY RAIN!" maxlength="80" autocomplete="off" /></div>
+              </div>
+              <div class="ai-box">
+                <label for="commandAiText">✨ Tell AI what your command should do</label>
+                <textarea id="commandAiText" placeholder="e.g. Rain diamonds and emeralds, fireworks, spawn 3 pigs, give me speed, and say &quot;LUCKY RAIN!&quot;"></textarea>
+                <div class="btnrow" style="margin-top:10px">
+                  <button type="button" class="btn gold grow" id="commandAiBtn">✨ AI, build my command</button>
+                </div>
+                <ul class="ai-plan" id="commandAiPlan" aria-live="polite"></ul>
+                <p class="hint" style="margin:8px 0 0">Plain English works — items to give, mobs to spawn, surprises, cooldowns, even “for everyone”. It sets every control below; tweak anything by hand after.</p>
+              </div>
+              <h3 class="minihead">💡 One-tap command ideas</h3>
+              <p class="sub" style="margin-bottom:4px">Tap one and the AI builds the whole command for you. Rename it or change anything after.</p>
+              <div class="idea-grid" id="ideaGrid"></div>
+              <h3 class="minihead">⚡ What happens when you use it</h3>
+              <label>Actions <span class="hint" id="commandActionCount">— tap to turn each one on or off</span></label>
+              <div class="toolrow" style="margin-bottom:8px">
+                <button type="button" class="btn small" data-cmd-bulk="all">Turn all on</button>
+                <button type="button" class="btn small" data-cmd-bulk="good">Good only</button>
+                <button type="button" class="btn small" data-cmd-bulk="bad">Bad only</button>
+                <button type="button" class="btn small" data-cmd-bulk="random5">Pick 5 for me</button>
+                <button type="button" class="btn small" data-cmd-bulk="none">Turn all off</button>
+              </div>
+              <div class="toggle-grid" id="commandActions"></div>
+              <div class="row c3">
+                <div><label for="commandMode">How many happen?</label>
+                  <select id="commandMode">
+                    <option value="all" selected>All of them at once</option>
+                    <option value="random1">One random action</option>
+                    <option value="random3">3 random actions</option>
+                  </select></div>
+                <div><label for="commandTarget">Who does it happen to?</label>
+                  <select id="commandTarget">
+                    <option value="me" selected>Just me</option>
+                    <option value="everyone">Everyone in the world</option>
+                  </select></div>
+                <div><label for="commandCooldown">Cooldown <span class="val" id="commandCooldownVal">0s</span> <span class="hint">wait between uses</span></label>
+                  <input type="range" id="commandCooldown" min="0" max="120" step="5" value="0" /></div>
+              </div>
+              <div class="row c3">
+                <div><label for="commandTreasure">Treasure prize</label><select id="commandTreasure"></select></div>
+                <div><label for="commandTreasureCount">Max treasure <span class="val" id="commandTreasureCountVal">3</span></label>
+                  <input type="range" id="commandTreasureCount" min="1" max="16" value="3" /></div>
+                <div><label for="commandSound">Sound</label>
+                  <select id="commandSound">
+                    <option value="levelup">Level-up chime</option>
+                    <option value="pop">Pop</option>
+                    <option value="orb">XP orb</option>
+                    <option value="none">No sound</option>
+                  </select></div>
+              </div>
+              <div class="row c3">
+                <div><label for="commandMob">Surprise mob</label><select id="commandMob"></select></div>
+                <div><label for="commandMobCount">How many mobs <span class="val" id="commandMobCountVal">1</span></label>
+                  <input type="range" id="commandMobCount" min="1" max="10" value="1" /></div>
+                <div><label for="commandExplosion">Explosion power <span class="val" id="commandExplosionVal">3</span> <span class="hint">(4 = TNT)</span></label>
+                  <input type="range" id="commandExplosion" min="1" max="8" step="0.5" value="3" /></div>
+              </div>
+              <h3 class="minihead">🎁 Items it gives you</h3>
+              <p class="sub" style="margin-bottom:10px">These pop out every time the command runs, on top of the actions. 100% chance = every single time.</p>
+              <div id="cmdDropRows"></div>
+              <div class="btnrow" style="margin-top:0">
+                <button type="button" class="btn small" id="addCmdDropBtn">＋ Add an item</button>
+                <button type="button" class="btn small" id="clearCmdDropsBtn">Give nothing extra</button>
+              </div>
+              <div class="btnrow">
+                <button type="button" class="btn gold grow" id="testCommandBtn">Test my command — preview it</button>
+              </div>
+              <div class="luck-result" id="commandResult" aria-live="polite">Name your command, tell the AI what it does (or tap an idea), then add it to your pack.</div>
+              <p class="hint" style="margin:10px 0 0">In Minecraft, type your command in chat like <code>/luckyrain</code>. If your version of Minecraft says “unknown command”, type <code>!luckyrain</code> in chat instead — that always works — or <code>/scriptevent your_namespace:luckyrain</code>.</p>
+            </div>
+
+            <!-- Texture studio -->
+            <div class="studio" id="studio">
+              <div class="paint-wrap">
+                <canvas id="paintCanvas" width="16" height="16" aria-label="Texture painter. Tap or drag to paint pixels."></canvas>
+                <div class="toolrow" style="justify-content:center">
+                  <input type="color" id="paintColor" value="#c0392b" aria-label="Paint color" />
+                  <button type="button" class="btn small" id="eraserBtn" aria-pressed="false">Eraser</button>
+                  <button type="button" class="btn small" id="undoBtn">Undo</button>
+                  <button type="button" class="btn small" id="fillBtn">Fill</button>
+                  <button type="button" class="btn small" id="flipBtn">Flip</button>
+                </div>
+              </div>
+              <div class="studio-tools">
+                <div class="drop" id="dropZone">
+                  Drop an image here, or
+                  <button type="button" class="btn small primary" id="importBtn" style="margin-left:4px">Import image</button>
+                  <span class="hint">Photos become pixel textures automatically. PNG, JPG, GIF or WebP.</span>
+                </div>
+                <input type="file" id="imageInput" accept="image/*" class="sr-only" aria-label="Import texture image" />
+                <div class="row c2" style="margin:0">
+                  <div id="sizeWrap"><label for="texSize">Texture size</label>
+                    <select id="texSize">
+                      <option value="16" selected>16 × 16 (classic)</option>
+                      <option value="32">32 × 32 (detailed)</option>
+                      <option value="64">64 × 64 (HD)</option>
+                    </select></div>
+                  <div><label for="genColor">Generated texture color</label>
+                    <div class="toolrow">
+                      <input type="color" id="genColor" value="#c0392b" />
+                      <button type="button" class="btn small" id="generateBtn">Generate</button>
+                      <button type="button" class="btn small" id="clearTexBtn">Clear</button>
+                    </div></div>
+                </div>
+                <label class="check" style="min-height:36px"><input type="checkbox" id="removeBg" /> Remove white background when importing</label>
+                <div class="preview-box">
+                  <div id="previewSlot"></div>
+                  <div class="preview-cap" id="previewCap"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="btnrow">
+              <button type="button" class="btn primary grow" id="addBtn">＋ Add item to pack</button>
+              <button type="button" class="btn" id="cancelEditBtn" hidden>Cancel edit</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Side column -->
+        <div class="side">
+          <section class="card" aria-labelledby="contentsH">
+            <h2 id="contentsH">3 · In your pack</h2>
+            <p class="sub">💾 This mod saves by itself in the Mods menu while you build — drafts and textures included. Tap <b>⬇ .html file</b> in the top bar to keep all your mods inside the file for next time.</p>
+            <div class="counts" id="counts"></div>
+            <div id="creationList"></div>
+            <div class="btnrow">
+              <button type="button" class="btn small" id="exampleBtn">Load example pack</button>
+              <button type="button" class="btn small" id="backupBtn">Save backup (.json)</button>
+              <button type="button" class="btn small" id="restoreBtn">Open backup</button>
+              <input type="file" id="backupInput" accept="application/json,.json" class="sr-only" aria-label="Open project backup" />
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="exportH">
+            <h2 id="exportH">4 · Export</h2>
+            <p class="sub" id="exportHint">Tap Export and your whole project — behavior pack + resource pack, every creation, drafts included — <b>auto-downloads as exactly one full .mcaddon file</b>. Never a .zip or .mcpack. Every export gets a <b>new version and filename</b> (like <b>blocks_v2.mcaddon</b>, then <b>blocks_v3.mcaddon</b>) — same pack, newer version — so Minecraft imports it as an <b>update</b>, never “already recognized”.</p>
+            <button type="button" class="btn diamond export-big" id="exportBtn">⬇ Export .mcaddon</button>
+            <div class="ask-marcus">
+              <h3>⬇ Export auto-downloads the full .mcaddon</h3>
+              <ol>
+                <li>Tap <b>⬇ Export .mcaddon</b> — the download <b>starts by itself</b>. One file, your whole project inside: both packs, every creation, drafts included.</li>
+                <li>In <b>Safari</b>, tap <b>Download</b> if it asks, then the <b>↓ downloads arrow</b> — or open <b>Files → Downloads</b>. You'll see the full file with its real name, like <b>blocks_v7.mcaddon</b>.</li>
+                <li>Tap that file, then <b>Share → Minecraft</b> (or Copy to Minecraft — check <b>More</b> if it isn't in the row).</li>
+              </ol>
+              <p>Every export is a <b>fresh version</b> of the same pack, so Minecraft takes it as an update, not a duplicate. If the download ever shows a gibberish name, you're inside the Muse app's browser, which renames downloads — open this maker file in <b>Safari</b> and export there — Safari downloads the full .mcaddon with its real name.</p>
+            </div>
+            <div class="file-ready" id="fileReady" hidden aria-live="polite">
+              <div class="file-ready-title" id="fileReadyTitle">✅ Your file is ready</div>
+              <div class="file-name" id="fileReadyName"></div>
+              <div class="file-meta" id="fileReadyMeta"></div>
+              <a class="btn diamond export-big file-save" id="fileSaveLink" href="#" download>⬇ Save file</a>
+              <button type="button" class="btn small file-save" id="fileShareBtn" hidden>Share / Save to Files…</button>
+              <p class="file-hint" id="fileReadyHint"></p>
+            </div>
+
+          </section>
+
+          <section class="card" aria-labelledby="installH">
+            <h2 id="installH">Put it in Minecraft</h2>
+            <ol class="steps">
+              <li>Tap <b>⬇ Export .mcaddon</b> above — it <b>auto-downloads</b> exactly <b>one full file</b> with its real name, ending in <b>.mcaddon</b> (like <b>blocks_v7.mcaddon</b>) — your whole project, drafts included.</li>
+              <li>In <b>Safari</b>, tap the <b>↓ downloads arrow</b> (or open <b>Files → Downloads</b>), tap the downloaded <b>.mcaddon</b>, then <b>Share</b> → <b>Minecraft</b> / <b>Copy to Minecraft</b> — if Minecraft isn't in the app row, tap <b>More</b> and pick it there. On a computer, just open the downloaded file with Minecraft.</li>
+              <li>Wait for Minecraft's <b>“Successfully imported”</b> message.</li>
+              <li>Create or edit a world → <b>Behavior Packs</b> and <b>Resource Packs</b> → activate your pack in both lists.</li>
+              <li>Find your creations in the creative inventory, or use the <code>/give</code> and <code>/summon</code> commands shown on each card.</li>
+              <li><b>Lucky blocks:</b> break one for a random surprise and your custom drops. If generation is on, explore <b>new chunks</b> to find them growing in the world — chunks you've already visited don't change.</li>
+              <li><b>Generated blocks</b> work like ores: mine them where you set them to generate (underground, Nether, wherever you picked).</li>
+              <li><b>Custom commands:</b> type yours in chat, like <code>/luckyrain</code>. If Minecraft says “unknown command”, type <code>!luckyrain</code> in chat instead — that always works. (Swap in your own command name, of course.)</li>
+            </ol>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <div class="bottom-bar">
+      <div class="info" id="bottomInfo">Nothing in your pack yet</div>
+      <button type="button" class="btn diamond" id="exportBtnMobile" style="white-space:nowrap;flex:0 0 auto">⬇ Export .mcaddon</button>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    
+    </div>
+    <script id="embeddedMods" type="application/json">{"app":"bedrock-addon-maker-html","version":1,"mods":[]}</script>
+    <script>
+    /*PURE-START*/
+    function slugify(s){
+      var out=String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+      if(!out) out="thing";
+      if(/^[0-9]/.test(out)) out="x_"+out;
+      return out.slice(0,40);
+    }
+    var CRC_TABLE=null;
+    function crc32(bytes){
+      if(!CRC_TABLE){
+        CRC_TABLE=[];
+        for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++){c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);}CRC_TABLE[n]=c>>>0;}
+      }
+      var crc=0xFFFFFFFF;
+      for(var i=0;i<bytes.length;i++){crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);}
+      return (crc^0xFFFFFFFF)>>>0;
+    }
+    function makeZip(files){
+      // Stored (uncompressed) ZIP — valid for .mcpack/.mcaddon and readable everywhere.
+      var enc=new TextEncoder(),parts=[],central=[],offset=0;
+      var dosTime=0,dosDate=((2024-1980)<<9)|(1<<5)|1;
+      files.forEach(function(f){
+        var name=enc.encode(f.name),data=f.data,crc=crc32(data);
+        var local=new DataView(new ArrayBuffer(30));
+        local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);
+        local.setUint16(6,0x0800,true);local.setUint16(8,0,true);
+        local.setUint16(10,dosTime,true);local.setUint16(12,dosDate,true);
+        local.setUint32(14,crc,true);local.setUint32(18,data.length,true);local.setUint32(22,data.length,true);
+        local.setUint16(26,name.length,true);local.setUint16(28,0,true);
+        parts.push(new Uint8Array(local.buffer),name,data);
+        var cen=new DataView(new ArrayBuffer(46));
+        cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+        cen.setUint16(8,0x0800,true);cen.setUint16(10,0,true);
+        cen.setUint16(12,dosTime,true);cen.setUint16(14,dosDate,true);
+        cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+        cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+        central.push(new Uint8Array(cen.buffer),name);
+        offset+=30+name.length+data.length;
+      });
+      var centralSize=central.reduce(function(a,p){return a+p.length;},0);
+      var end=new DataView(new ArrayBuffer(22));
+      end.setUint32(0,0x06054b50,true);
+      end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+      end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+      var all=parts.concat(central,[new Uint8Array(end.buffer)]);
+      var total=all.reduce(function(a,p){return a+p.length;},0),out=new Uint8Array(total),pos=0;
+      all.forEach(function(p){out.set(p,pos);pos+=p.length;});
+      return out;
+    }
+    function zipEntryCount(bytes){
+      // Verify a ZIP we just built: local-file header up front, end-of-central-directory at the tail.
+      if(!bytes||bytes.length<22)return -1;
+      if(bytes[0]!==0x50||bytes[1]!==0x4B||bytes[2]!==0x03||bytes[3]!==0x04)return -1;
+      for(var i=bytes.length-22;i>=Math.max(0,bytes.length-22-65536);i--){
+        if(bytes[i]===0x50&&bytes[i+1]===0x4B&&bytes[i+2]===0x05&&bytes[i+3]===0x06){
+          var entries=bytes[i+10]|(bytes[i+11]<<8);
+          var centralSize=(bytes[i+12]|(bytes[i+13]<<8)|(bytes[i+14]<<16)|(bytes[i+15]<<24))>>>0;
+          var centralOffset=(bytes[i+16]|(bytes[i+17]<<8)|(bytes[i+18]<<16)|(bytes[i+19]<<24))>>>0;
+          if(entries<1||centralOffset+centralSize!==i)return -1;
+          return entries;
+        }
+      }
+      return -1;
+    }
+    function zipEntryNames(bytes){
+      // Names in the central directory, or null if this isn't a sound ZIP.
+      if(zipEntryCount(bytes)<0)return null;
+      var eocd=-1;
+      for(var i=bytes.length-22;i>=Math.max(0,bytes.length-22-65536);i--){
+        if(bytes[i]===0x50&&bytes[i+1]===0x4B&&bytes[i+2]===0x05&&bytes[i+3]===0x06){eocd=i;break;}
+      }
+      if(eocd<0)return null;
+      var count=bytes[eocd+10]|(bytes[eocd+11]<<8);
+      var pos=(bytes[eocd+16]|(bytes[eocd+17]<<8)|(bytes[eocd+18]<<16)|(bytes[eocd+19]<<24))>>>0;
+      var names=[],dec=new TextDecoder();
+      for(var n=0;n<count;n++){
+        if(pos+46>bytes.length||bytes[pos]!==0x50||bytes[pos+1]!==0x4B||bytes[pos+2]!==0x01||bytes[pos+3]!==0x02)return null;
+        var nameLen=bytes[pos+28]|(bytes[pos+29]<<8);
+        var extraLen=bytes[pos+30]|(bytes[pos+31]<<8);
+        var commentLen=bytes[pos+32]|(bytes[pos+33]<<8);
+        if(pos+46+nameLen>bytes.length)return null;
+        names.push(dec.decode(bytes.slice(pos+46,pos+46+nameLen)));
+        pos+=46+nameLen+extraLen+commentLen;
+      }
+      return pos===eocd?names:null;
+    }
+    function addonBaseName(packName){
+      // Strip an extension the user typed into the pack name ("Ruby.mcaddon",
+      // "Ruby.zip") so the export never becomes ruby_mcaddon.mcaddon / .zip.
+      var base=slugify(packName).replace(/_(mcaddon|mcpack|zip)$/,"");
+      return base||"addon";
+    }
+    function normalizeExportCount(v,fallback){
+      var n=Math.floor(Number(v));
+      if(!isFinite(n)||n<0)return fallback!=null?fallback:0;
+      return Math.min(n,999999);
+    }
+    function isPackUuid(v){
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||""));
+    }
+    function normalizePackUuids(u){
+      if(!u||typeof u!=="object")return null;
+      var out={bp:u.bp,rp:u.rp,bpModule:u.bpModule,rpModule:u.rpModule,script:u.script};
+      var seen={},keys=Object.keys(out);
+      for(var i=0;i<keys.length;i++){
+        var v=out[keys[i]];
+        if(!isPackUuid(v)||seen[v])return null;
+        seen[v]=true;
+      }
+      return out;
+    }
+    function ensurePackUuids(state,makeUuid){
+      var existing=normalizePackUuids(state.packUuids);
+      if(existing){state.packUuids=existing;return existing;}
+      var uuids={bp:makeUuid(),rp:makeUuid(),bpModule:makeUuid(),
+        rpModule:makeUuid(),script:makeUuid()};
+      state.packUuids=uuids;
+      return uuids;
+    }
+    function mcaddonFilename(packName,exportNumber){
+      // Exactly one .mcaddon, unique per export: blocks_v2.mcaddon, then
+      // blocks_v3.mcaddon... so a repeat export is never the same file
+      // Minecraft (or iOS) already imported.
+      var n=normalizeExportCount(exportNumber,0);
+      return addonBaseName(packName)+(n>0?"_v"+n:"")+".mcaddon";
+    }
+    function nextExportIdentity(state,makeUuid){
+      // Every export is a new version of the SAME pack: stable UUIDs kept in
+      // the autosaved state (so Minecraft treats it as an update and worlds
+      // keep it applied) plus a bumped pack version and filename (so it is
+      // never refused as already recognized / duplicate). A project with no
+      // counter predates versioned exports; its old unversioned file
+      // (blocks.mcaddon, version 1.0.0, random UUIDs) counts as export 1, so
+      // the next export is _v2 / 1.0.2 with the new stable UUIDs. A fresh
+      // project (exportCount 0) starts at _v1 / 1.0.1.
+      var current=state.exportCount==null?1:normalizeExportCount(state.exportCount,1);
+      var n=current+1;
+      state.exportCount=n;
+      var uuids=ensurePackUuids(state,makeUuid);
+      return {exportNumber:n,version:[1,0,n],versionLabel:"1.0."+n,
+        filename:mcaddonFilename(state.packName,n),uuids:uuids};
+    }
+    function isMcaddonExport(filename,bytes,base){
+      if(!/^[a-z0-9][a-z0-9_]*\.mcaddon$/.test(filename||""))return false;
+      var names=zipEntryNames(bytes);
+      return !!names&&names.length===2&&
+        names[0]===base+"_BP.mcpack"&&names[1]===base+"_RP.mcpack";
+    }
+    function dataUrlToBytes(url){
+      var comma=url.indexOf(","),b64=url.slice(comma+1),bin=atob(b64),bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      return bytes;
+    }
+    function jsonFile(name,obj){return{name:name,data:new TextEncoder().encode(JSON.stringify(obj,null,2))};}
+    function textFile(name,text){return{name:name,data:new TextEncoder().encode(text)};}
+    var TRANSPARENT_PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+    function resolveRef(ref,ns){
+      if(!ref)return null;
+      if(ref.indexOf("custom:")===0)return ns+":"+ref.slice(7);
+      return ref;
+    }
+
+    /* ---- rainbow animated (flipbook) textures ----
+       An item/block/lucky block with animatedTexture:"rainbow" gets a
+       real Bedrock flipbook animation: its texture file is a vertical
+       strip of 16 frames (16x256), each frame the same pattern in the
+       next rainbow hue, and textures/flipbook_textures.json cycles the
+       frames every 2 ticks so it constantly changes colors in
+       Minecraft. Patterns by rainbowStyle: "gem" (rainbow item),
+       "block" (diamond pattern), "lucky" (keeps its "?") and "ore"
+       (rainbow crystals in stone). Bedrock flipbooks reliably animate
+       block/terrain tiles; item icons use the same flipbook entry
+       (registered in both atlases) and animate on versions/slots that
+       support item flipbooks. The strip is generated here (pure JS,
+       incl. a tiny PNG encoder) so the page export and the server
+       exportmcaddon build identical files, and the creation only
+       stores the flag — its normal texture stays as the single-frame
+       preview the maker animates with CSS. */
+    var RAINBOW_FRAMES=16,RAINBOW_TICKS_PER_FRAME=2;
+    function isRainbowAnimated(c){
+      return !!c&&(c.kind==="item"||c.kind==="block"||c.kind==="lucky")&&c.animatedTexture==="rainbow";
+    }
+    function rainbowStyleFor(c){
+      if(c&&["gem","ore","block","lucky"].indexOf(c.rainbowStyle)>=0)return c.rainbowStyle;
+      if(c&&c.kind==="item")return "gem";
+      if(c&&c.kind==="lucky")return "lucky";
+      if(c&&c.isOre)return "ore";
+      return "block";
+    }
+    function hslToRgb(h,s,l){
+      h=((h%360)+360)%360/360;
+      var q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
+      function f(t){
+        if(t<0)t+=1;if(t>1)t-=1;
+        if(t<1/6)return p+(q-p)*6*t;
+        if(t<1/2)return q;
+        if(t<2/3)return p+(q-p)*(2/3-t)*6;
+        return p;
+      }
+      return [Math.round(f(h+1/3)*255),Math.round(f(h)*255),Math.round(f(h-1/3)*255)];
+    }
+    var RAINBOW_Q=[
+      "................","....oooooooo....","...owwwwwwwwo...","..owwwoooowwwo..",
+      "..owwo....owwo..","..ooo.....owwo..",".........owwo...","........owwo....",
+      ".......owwo.....","......owwwo.....",".....owwwo......",".....owwwo......",
+      "................",".....ooooo......",".....owwwo......","................"];
+    var RAINBOW_GEM=[
+      "................","................",".....oooooo.....","....oxxxxxxo....",
+      "...oxxwxxxxxo...","..oxxxxxxxxxxo..","..oooooooooooo..","...oxxxxxxxxo...",
+      "....oxxxxxxo....",".....oxxxxo.....",".....oxxxxo.....","......oxxo......",
+      "......oxxo......",".......oo.......","................","................"];
+    function rainbowPixel(kind,frame,x,y){
+      var hue=(((frame%RAINBOW_FRAMES)+RAINBOW_FRAMES)%RAINBOW_FRAMES)*(360/RAINBOW_FRAMES);
+      if(kind==="gem"){
+        var g=RAINBOW_GEM[y][x];
+        if(g===".")return [0,0,0,0];
+        if(g==="w")return [255,255,255,255];
+        if(g==="o")return hslToRgb(hue,.85,.26).concat([255]);
+        var gl=.55+((x+y)%3)*.09;
+        if(y<6)gl+=.12;
+        return hslToRgb(hue,.9,gl).concat([255]);
+      }
+      if(kind==="ore"){
+        var centers=[[3,3],[11,4],[6,9],[12,12],[3,12],[9,7]];
+        for(var ci=0;ci<centers.length;ci++){
+          var dx=x-centers[ci][0],dy=y-centers[ci][1],dist=dx*dx+dy*dy;
+          if(dist<=2)return hslToRgb(hue,.9,dist===0?.82:.62).concat([255]);
+          if(dist<=5)return hslToRgb(hue,.85,.38).concat([255]);
+        }
+        var shade=.42+(((x*7+y*13)%5)*.045);
+        if((x+y*3)%11===0)shade=.30;
+        var gray=Math.round(shade*255);
+        return [gray,gray,Math.round(gray*1.04),255];
+      }
+      if(kind==="lucky"){
+        var q=RAINBOW_Q[y][x];
+        if(q==="w")return [255,247,214];
+        if(q==="o")return hslToRgb(hue,.85,.24);
+      }
+      var edge=Math.min(x,y,15-x,15-y),light;
+      if(edge===0)light=.30;
+      else if(edge===1)light=.45;
+      else{
+        var d=Math.abs(x-7.5)+Math.abs(y-7.5);
+        if(d<2.5)light=.78;
+        else if(d<4.5)light=(x+y)%2?.62:.70;
+        else light=((x>>1)+(y>>1))%2?.52:.60;
+        if(x===y||x+y===15)light=Math.min(.85,light+.12);
+      }
+      if((x===3&&y===4)||(x===11&&y===3)||(x===12&&y===10)||(x===4&&y===12))
+        return hslToRgb(hue,.35,.92);
+      return hslToRgb(hue,.85,light);
+    }
+    function adler32(bytes){
+      var a=1,b=0;
+      for(var i=0;i<bytes.length;i++){a=(a+bytes[i])%65521;b=(b+a)%65521;}
+      return ((b<<16)|a)>>>0;
+    }
+    function pngChunk(type,data){
+      var out=new Uint8Array(12+data.length),view=new DataView(out.buffer);
+      view.setUint32(0,data.length);
+      for(var i=0;i<4;i++)out[4+i]=type.charCodeAt(i);
+      out.set(data,8);
+      view.setUint32(8+data.length,crc32(out.subarray(4,8+data.length)));
+      return out;
+    }
+    function pngEncodeRgba(width,height,rgba){
+      var raw=new Uint8Array(height*(1+width*4));
+      for(var y=0;y<height;y++){
+        raw[y*(1+width*4)]=0;
+        raw.set(rgba.subarray(y*width*4,(y+1)*width*4),y*(1+width*4)+1);
+      }
+      // zlib stream of stored (uncompressed) blocks — valid PNG IDAT.
+      var blocks=[],pos=0;
+      while(pos<raw.length||blocks.length===0){
+        var len=Math.min(65535,raw.length-pos),last=pos+len>=raw.length;
+        var head=new Uint8Array(5);
+        head[0]=last?1:0;
+        head[1]=len&255;head[2]=(len>>8)&255;
+        head[3]=(~len)&255;head[4]=((~len)>>8)&255;
+        blocks.push(head,raw.subarray(pos,pos+len));
+        pos+=len;
+        if(last)break;
+      }
+      var adler=adler32(raw);
+      var idatParts=[new Uint8Array([0x78,0x01])].concat(blocks,
+        [new Uint8Array([(adler>>>24)&255,(adler>>>16)&255,(adler>>>8)&255,adler&255])]);
+      var idatLen=idatParts.reduce(function(a,p){return a+p.length;},0);
+      var idat=new Uint8Array(idatLen),off=0;
+      idatParts.forEach(function(p){idat.set(p,off);off+=p.length;});
+      var ihdr=new Uint8Array(13),iv=new DataView(ihdr.buffer);
+      iv.setUint32(0,width);iv.setUint32(4,height);
+      ihdr[8]=8;ihdr[9]=6; // 8-bit RGBA
+      var parts=[new Uint8Array([137,80,78,71,13,10,26,10]),
+        pngChunk("IHDR",ihdr),pngChunk("IDAT",idat),pngChunk("IEND",new Uint8Array(0))];
+      var total=parts.reduce(function(a,p){return a+p.length;},0);
+      var out=new Uint8Array(total);off=0;
+      parts.forEach(function(p){out.set(p,off);off+=p.length;});
+      return out;
+    }
+    function rainbowFramePng(kind,frame){
+      var rgba=new Uint8Array(16*16*4);
+      for(var y=0;y<16;y++)for(var x=0;x<16;x++){
+        var rgb=rainbowPixel(kind,frame,x,y),i=(y*16+x)*4;
+        rgba[i]=rgb[0];rgba[i+1]=rgb[1];rgba[i+2]=rgb[2];rgba[i+3]=rgb.length>3?rgb[3]:255;
+      }
+      return pngEncodeRgba(16,16,rgba);
+    }
+    function rainbowFlipbookPng(kind){
+      var rgba=new Uint8Array(16*16*RAINBOW_FRAMES*4);
+      for(var f=0;f<RAINBOW_FRAMES;f++)
+        for(var y=0;y<16;y++)for(var x=0;x<16;x++){
+          var rgb=rainbowPixel(kind,f,x,y),i=((f*16+y)*16+x)*4;
+          rgba[i]=rgb[0];rgba[i+1]=rgb[1];rgba[i+2]=rgb[2];rgba[i+3]=rgb.length>3?rgb[3]:255;
+        }
+      return pngEncodeRgba(16,16*RAINBOW_FRAMES,rgba);
+    }
+    function rainbowTextureDataUrl(kind){
+      var bytes=rainbowFramePng(kind,0),bin="";
+      for(var i=0;i<bytes.length;i+=0x8000)
+        bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+      return "data:image/png;base64,"+btoa(bin);
+    }
+
+    var LUCKY_OUTCOMES=[
+      {id:"treasure",label:"Treasure",tone:"good",base:26,msg:"Treasure! Prizes pop out of the block."},
+      {id:"rareBlock",label:"Rare block",tone:"good",base:12,msg:"It turned into a rare block — mine it!"},
+      {id:"xp",label:"XP shower",tone:"good",base:14,msg:"XP shower! Experience rains down on you."},
+      {id:"goodEffects",label:"Good effects",tone:"good",base:16,msg:"Good effects! Speed, strength or regeneration."},
+      {id:"celebration",label:"Celebration",tone:"good",base:10,msg:"Celebration! Sparkles, cookies and XP."},
+      {id:"heal",label:"Heal & feed",tone:"good",base:12,msg:"Healed! Hearts and hunger refilled."},
+      {id:"lootRain",label:"Loot rain",tone:"good",base:10,msg:"Loot rain! Prizes shower from the sky."},
+      {id:"house",label:"Mini house",tone:"good",base:6,msg:"A mini house appears next to you!"},
+      {id:"fireworks",label:"Fireworks",tone:"good",base:8,msg:"Fireworks! Sparkles everywhere."},
+      {id:"mob",label:"Mob surprise",tone:"neutral",base:18,msg:"Mob surprise! Something spawns right next to you."},
+      {id:"teleport",label:"Teleport",tone:"neutral",base:8,msg:"Whoosh! You teleport somewhere nearby (slow falling keeps you safe)."},
+      {id:"launch",label:"Launch pad",tone:"neutral",base:8,msg:"Boing! You get launched into the air (slow falling keeps you safe)."},
+      {id:"explosion",label:"Explosion",tone:"bad",base:14,msg:"BOOM! It explodes like TNT."},
+      {id:"badEffects",label:"Bad effects",tone:"bad",base:12,msg:"Bad effects! Slowness, blindness or poison..."},
+      {id:"lightning",label:"Lightning",tone:"bad",base:8,msg:"Lightning strike! Zap!"},
+      {id:"anvil",label:"Falling anvil",tone:"bad",base:8,msg:"Look out above — a falling anvil!"},
+      {id:"cage",label:"Glass cage",tone:"bad",base:7,msg:"Trapped! A glass cage appears around you."},
+      {id:"lava",label:"Lava trap",tone:"bad",base:7,msg:"Lava! Run, run, run!"},
+      {id:"gearDrop",label:"Gear drop",tone:"good",base:8,msg:"Gear drop! A diamond sword, shield and golden apple."},
+      {id:"cakeParty",label:"Cake party",tone:"good",base:9,msg:"Cake party! Cake, cookies and a full belly."},
+      {id:"beeFriends",label:"Bee friends",tone:"good",base:8,msg:"Bee friends! Bees and honey bottles."},
+      {id:"wolfPack",label:"Wolf pack",tone:"good",base:8,msg:"Wolf pack! Wolves plus bones to tame them."},
+      {id:"totemGift",label:"Totem gift",tone:"good",base:5,msg:"Totem gift! A totem of undying saves you once."},
+      {id:"elytraGift",label:"Elytra gift",tone:"good",base:4,msg:"Elytra gift! Wings and fireworks — go fly!"},
+      {id:"garden",label:"Flower garden",tone:"good",base:8,msg:"Flower garden! Flowers bloom all around you."},
+      {id:"rainbow",label:"Rainbow",tone:"good",base:7,msg:"Rainbow! A wool rainbow arcs over your head."},
+      {id:"animalParty",label:"Animal party",tone:"neutral",base:9,msg:"Animal party! Pigs, cows, chickens and friends."},
+      {id:"weatherTime",label:"Weather & time",tone:"neutral",base:8,msg:"Weather & time warp! The sky changes."},
+      {id:"lootChest",label:"Loot chest",tone:"neutral",base:8,msg:"Loot chest! A chest full of prizes appears."},
+      {id:"tntRain",label:"TNT rain",tone:"bad",base:7,msg:"TNT rain! Lit TNT falls from the sky — run!"},
+      {id:"zombieHorde",label:"Zombie horde",tone:"bad",base:8,msg:"Zombie horde! Monsters surround you!"},
+      {id:"webTrap",label:"Cobweb trap",tone:"bad",base:7,msg:"Cobweb trap! You're stuck in webs!"},
+      {id:"pitDrop",label:"Pit drop",tone:"bad",base:6,msg:"Pit drop! The ground opens under you!"},
+      {id:"bugSwarm",label:"Bug swarm",tone:"bad",base:7,msg:"Bug swarm! Silverfish everywhere!"},
+      {id:"arrowRain",label:"Arrow rain",tone:"bad",base:7,msg:"Arrow rain! Arrows fall from the sky!"},
+      {id:"creeper",label:"Creeper!",tone:"bad",base:8,msg:"Creeper! Sssss... run!"}
+    ];
+    /* ---- world generation (shared by blocks and lucky blocks) ---- */
+    var GEN_ZONES={
+      surface:{label:"near the surface",minY:52,maxY:110,biomes:["overworld"],
+        hosts:["minecraft:grass_block","minecraft:dirt","minecraft:stone","minecraft:sand","minecraft:gravel","minecraft:coarse_dirt"]},
+      underground:{label:"underground",minY:-32,maxY:48,biomes:["overworld"],
+        hosts:["minecraft:stone","minecraft:deepslate","minecraft:dirt","minecraft:gravel","minecraft:tuff"]},
+      deep:{label:"deep underground",minY:-64,maxY:-8,biomes:["overworld"],
+        hosts:["minecraft:deepslate","minecraft:stone","minecraft:tuff"]},
+      nether:{label:"in the Nether",minY:8,maxY:110,biomes:["nether"],
+        hosts:["minecraft:netherrack","minecraft:basalt","minecraft:blackstone","minecraft:soul_sand","minecraft:soul_soil"]},
+      end:{label:"in the End",minY:32,maxY:96,biomes:["the_end"],
+        hosts:["minecraft:end_stone"]},
+      everywhere:{label:"everywhere",minY:-56,maxY:110,biomes:["overworld","nether","the_end"],
+        hosts:["minecraft:stone","minecraft:deepslate","minecraft:dirt","minecraft:grass_block","minecraft:sand",
+               "minecraft:netherrack","minecraft:basalt","minecraft:blackstone","minecraft:end_stone"]}
+    };
+    var GEN_RARITIES={
+      plentiful:{label:"very common",iterations:10,scatterDenominator:1},
+      common:{label:"common",iterations:6,scatterDenominator:1},
+      uncommon:{label:"uncommon",iterations:3,scatterDenominator:1},
+      rare:{label:"rare",iterations:1,scatterDenominator:1},
+      very_rare:{label:"very rare",iterations:1,scatterDenominator:4},
+      legendary:{label:"legendary (super rare)",iterations:1,scatterDenominator:16}
+    };
+    function normalizeGen(gen,fallback){
+      var fb=fallback||{};
+      if(!gen||typeof gen!=="object")gen={};
+      var zone=GEN_ZONES[gen.zone]?gen.zone:(fb.zone||"surface");
+      var zoneDef=GEN_ZONES[zone];
+      var rarity=GEN_RARITIES[gen.rarity]?gen.rarity:(fb.rarity||"rare");
+      var minY=gen.minY!=null?Math.round(Number(gen.minY)):zoneDef.minY;
+      var maxY=gen.maxY!=null?Math.round(Number(gen.maxY)):zoneDef.maxY;
+      if(!isFinite(minY))minY=zoneDef.minY;
+      if(!isFinite(maxY))maxY=zoneDef.maxY;
+      minY=Math.max(-64,Math.min(320,minY));maxY=Math.max(-64,Math.min(320,maxY));
+      if(maxY<minY){var t=minY;minY=maxY;maxY=t;}
+      var cluster=Math.round(Number(gen.cluster!=null?gen.cluster:(fb.cluster||1)));
+      if(!isFinite(cluster))cluster=1;
+      cluster=Math.max(1,Math.min(16,cluster));
+      return{enabled:gen.enabled!=null?!!gen.enabled:!!fb.enabled,
+        zone:zone,rarity:rarity,cluster:cluster,minY:minY,maxY:maxY};
+    }
+    function genSummary(gen){
+      var g=normalizeGen(gen);
+      if(!g.enabled)return "Doesn't generate naturally — craft it or get it from the creative inventory.";
+      return "Generates "+GEN_RARITIES[g.rarity].label+" "+GEN_ZONES[g.zone].label+
+        " (height Y "+g.minY+" to "+g.maxY+"), "+g.cluster+" at a time. "+
+        "Explore new chunks to find them — old chunks don't change.";
+    }
+    function generationFiles(block,ns){
+      // Ore-style feature + feature rules: the same system vanilla ores use,
+      // so generated blocks appear in newly explored chunks.
+      var g=normalizeGen(block.gen);
+      if(!g.enabled)return[];
+      var zone=GEN_ZONES[g.zone],rarity=GEN_RARITIES[g.rarity];
+      var featureId=ns+":"+block.id+"_feature";
+      var files=[jsonFile("features/"+block.id+"_feature.json",{
+        format_version:"1.13.0",
+        "minecraft:ore_feature":{
+          description:{identifier:featureId},
+          count:g.cluster,
+          replace_rules:[{places_block:ns+":"+block.id,may_replace:zone.hosts}]
+        }
+      })];
+      zone.biomes.forEach(function(biome){
+        var suffix=zone.biomes.length>1?"_"+biome.replace("the_",""):"";
+        var distribution={
+          iterations:rarity.iterations,
+          coordinate_eval_order:"zyx",
+          x:{distribution:"uniform",extent:[0,16]},
+          y:{distribution:"uniform",extent:[g.minY,g.maxY]},
+          z:{distribution:"uniform",extent:[0,16]}
+        };
+        if(rarity.scatterDenominator>1)
+          distribution.scatter_chance={numerator:1,denominator:rarity.scatterDenominator};
+        files.push(jsonFile("feature_rules/"+block.id+"_feature_rule"+suffix+".json",{
+          format_version:"1.13.0",
+          "minecraft:feature_rules":{
+            description:{identifier:ns+":"+block.id+"_feature_rule"+suffix,places_feature:featureId},
+            conditions:{placement_pass:"first_pass",
+              "minecraft:biome_filter":[{test:"has_biome_tag",operator:"==",value:biome}]},
+            distribution:distribution
+          }
+        }));
+      });
+      return files;
+    }
+    function normalizeDrops(drops){
+      if(!Array.isArray(drops))return null; // null = legacy lucky block, keep its old loot
+      var out=[];
+      drops.slice(0,12).forEach(function(d){
+        if(!d||!d.ref)return;
+        var min=Math.max(1,Math.min(64,Math.round(Number(d.min)||1)));
+        var max=Math.max(min,Math.min(64,Math.round(Number(d.max)||min)));
+        var chance=Math.max(1,Math.min(100,Math.round(Number(d.chance!=null?d.chance:100))));
+        out.push({ref:String(d.ref),min:min,max:max,chance:chance});
+      });
+      return out;
+    }
+    function dropsLootTable(drops,ns){
+      // One pool per drop, so each drop has its own chance and count range.
+      var pools=(drops||[]).map(function(d){
+        var entries=[{type:"item",name:resolveRef(d.ref,ns),weight:d.chance,
+          functions:[{function:"set_count",count:{min:d.min,max:d.max}}]}];
+        if(d.chance<100)entries.push({type:"empty",weight:100-d.chance});
+        return{rolls:1,entries:entries};
+      });
+      if(!pools.length)pools=[{rolls:1,entries:[{type:"empty",weight:1}]}];
+      return{pools:pools};
+    }
+    function luckyOutcomeWeights(cfg){
+      cfg=cfg||{};
+      var luck=Math.max(0,Math.min(100,cfg.luck!=null?cfg.luck:55));
+      var selected=(cfg.outcomes&&cfg.outcomes.length)?cfg.outcomes:["treasure"];
+      var out=[];
+      LUCKY_OUTCOMES.forEach(function(o){
+        if(selected.indexOf(o.id)<0)return;
+        var factor=o.tone==="good"?(0.3+luck/100*1.4):(o.tone==="bad"?(1.7-luck/100*1.4):1);
+        out.push({type:o.id,weight:Math.max(0.5,Math.round(o.base*factor*10)/10)});
+      });
+      if(!out.length)out.push({type:"treasure",weight:10});
+      return out;
+    }
+    function pickLuckyOutcome(cfg,roll){
+      var weights=luckyOutcomeWeights(cfg);
+      var total=weights.reduce(function(a,w){return a+w.weight;},0);
+      var r=(roll!=null?roll:Math.random())*total;
+      for(var i=0;i<weights.length;i++){r-=weights[i].weight;if(r<=0)return weights[i].type;}
+      return weights[weights.length-1].type;
+    }
+
+    /* ---- "Tell AI" plain-English interpreter ----
+       Runs entirely on this device: it reads what the user typed, works out
+       the drops, surprises, generation and settings they described, and the
+       editor applies them to the normal controls (nothing is hidden). */
+    var AI_COLORS={red:"#c0392b",orange:"#e67e22",yellow:"#f5b301",gold:"#f5b301",golden:"#f5b301",
+      green:"#4f9e2c",lime:"#8ed94f",blue:"#2e6fd8",cyan:"#22b8cf",teal:"#159a8c",purple:"#7a4fa3",
+      violet:"#7a4fa3",pink:"#ef7fb8",magenta:"#d63384",black:"#26221f",white:"#f4f1e8",
+      brown:"#8a5a33",gray:"#8a8f8a",grey:"#8a8f8a",rainbow:"#d63384"};
+    var AI_OUTCOME_WORDS=[
+      ["lootRain",["loot rain","rain of loot","rain of items","rain of prizes","items rain","shower of items","items fall from the sky","prizes fall","diamond rain","emerald rain","gold rain","item rain","money rain","make it rain loot"]],
+      ["rareBlock",["rare block","turns into a block","turn into a block","diamond block","emerald block","gold block","becomes a block"]],
+      ["treasure",["treasure","prize","prizes","loot"]],
+      ["xp",["xp shower","experience","xp","levels"]],
+      ["goodEffects",["good effects","super powers","superpowers","speed boost","strength","regeneration","night vision","jump boost","haste","absorption"]],
+      ["celebration",["celebration","celebrate","party","confetti"]],
+      ["heal",["heal","healing","full health","hearts back","feed me","refill hunger","restore health","full hearts","heal me"]],
+      ["house",["mini house","house","shelter","hut","structure","building","base"]],
+      ["fireworks",["fireworks","firework"]],
+      ["mob",["mob surprise","spawn a mob","spawn mobs","spawn a creature","spawn a monster","spawn an animal","spawns mobs","mob spawns"]],
+      ["teleport",["teleport","warp","blink away","random teleport","rtp"]],
+      ["launch",["launch","boing","bounce","trampoline","jump pad","fly up","launched","rocket","blast off","super jump","fly"]],
+      ["explosion",["explosion","explode","explodes","boom","blow up","blows up","tnt"]],
+      ["badEffects",["bad effects","poison","blindness","slowness","nausea","weakness","mining fatigue","hunger effect"]],
+      ["lightning",["lightning","thunder","zap","struck by lightning"]],
+      ["anvil",["anvil"]],
+      ["cage",["cage","glass box","trapped","trap me"]],
+      ["lava",["lava"]],
+      ["gearDrop",["gear drop","gear","armor","armour","sword and shield","diamond sword","equipment","battle gear"]],
+      ["cakeParty",["cake party","party cake","birthday party","cakes and cookies"]],
+      ["beeFriends",["bee friends","bees","honey"]],
+      ["wolfPack",["wolf pack","wolves","wolf","dog pack","dogs"]],
+      ["totemGift",["totem","god mode","invincible","extra life","can't die","cant die"]],
+      ["elytraGift",["elytra","wings"]],
+      ["garden",["flower garden","garden","flowers","flower"]],
+      ["rainbow",["rainbow"]],
+      ["animalParty",["animal party","farm animals","animals","pet party"]],
+      ["weatherTime",["weather","make it day","make it night","sunny day","rainy weather","change the time","time warp","make it sunny","stormy weather"]],
+      ["lootChest",["loot chest","treasure chest","chest of loot","chest full of"]],
+      ["tntRain",["tnt rain","rain tnt","raining tnt","tnt falls","tnt falling"]],
+      ["zombieHorde",["zombie horde","monster horde","horde","army of zombies","zombies","monsters surround"]],
+      ["webTrap",["cobweb trap","cobwebs","cobweb","web trap","stuck in webs"]],
+      ["pitDrop",["pit drop","hole opens","drop me in a hole","fall in a hole","pit","trapdoor"]],
+      ["bugSwarm",["bug swarm","silverfish","endermites","bugs"]],
+      ["arrowRain",["arrow rain","rain of arrows","raining arrows","arrows fall","arrows falling"]],
+      ["creeper",["creeper surprise","creepers","creeper"]]
+    ];
+    var AI_ITEM_ALIASES={
+      "minecraft:diamond":["diamonds","diamond"],"minecraft:emerald":["emeralds","emerald"],
+      "minecraft:gold_ingot":["gold ingots","gold ingot","gold"],"minecraft:iron_ingot":["iron ingots","iron ingot","iron"],
+      "minecraft:netherite_ingot":["netherite ingots","netherite ingot","netherite"],
+      "minecraft:copper_ingot":["copper ingots","copper ingot","copper"],
+      "minecraft:coal":["coal"],"minecraft:redstone":["redstone dust","redstone"],
+      "minecraft:lapis_lazuli":["lapis lazuli","lapis"],"minecraft:quartz":["nether quartz","quartz"],
+      "minecraft:amethyst_shard":["amethyst shards","amethyst shard","amethyst"],
+      "minecraft:glowstone_dust":["glowstone dust","glowstone"],
+      "minecraft:gold_nugget":["gold nuggets","gold nugget"],
+      "minecraft:experience_bottle":["bottles of enchanting","bottle of enchanting","xp bottles","xp bottle","experience bottles"],
+      "minecraft:golden_apple":["golden apples","golden apple"],
+      "minecraft:enchanted_golden_apple":["enchanted golden apples","enchanted golden apple","notch apple","god apple"],
+      "minecraft:totem_of_undying":["totems of undying","totem of undying","totems","totem"],
+      "minecraft:cookie":["cookies","cookie"],"minecraft:apple":["apples","apple"],
+      "minecraft:tnt":["tnt"],"minecraft:ender_pearl":["ender pearls","ender pearl"],
+      "minecraft:blaze_rod":["blaze rods","blaze rod"],"minecraft:slime_ball":["slimeballs","slimeball","slime balls","slime ball"],
+      "minecraft:gunpowder":["gunpowder"],"minecraft:obsidian":["obsidian"],
+      "minecraft:oak_planks":["oak planks","planks"],"minecraft:cobblestone":["cobblestone"],
+      "minecraft:stick":["sticks","stick"],"minecraft:torch":["torches","torch"],
+      "minecraft:arrow":["arrows","arrow"],"minecraft:cake":["cakes","cake"],
+      "minecraft:chest":["chests","chest"],"minecraft:ender_chest":["ender chests","ender chest"],
+      "minecraft:shulker_box":["shulker boxes","shulker box"],"minecraft:elytra":["elytra"],
+      "minecraft:trident":["tridents","trident"],"minecraft:shield":["shields","shield"],
+      "minecraft:bread":["bread"],"minecraft:cooked_beef":["steaks","steak","cooked beef"],
+      "minecraft:golden_carrot":["golden carrots","golden carrot"],
+      "minecraft:dragon_egg":["dragon eggs","dragon egg"],"minecraft:saddle":["saddles","saddle"],
+      "minecraft:name_tag":["name tags","name tag"],"minecraft:bone":["bones","bone"],
+      "minecraft:string":["string"],"minecraft:leather":["leather"],"minecraft:paper":["paper"],
+      "minecraft:feather":["feathers","feather"],"minecraft:flint":["flint"],
+      "minecraft:wheat":["wheat"],"minecraft:egg":["eggs","egg"],"minecraft:glass":["glass"]
+    };
+    function aiEscapeRe(t){return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+    function aiFindWord(text,phrase){
+      var m=new RegExp("(^|[^a-z0-9])("+aiEscapeRe(phrase)+"(?:s|es)?)([^a-z0-9]|$)").exec(text);
+      return m?m.index+m[1].length:-1;
+    }
+    function aiPlurals(label){
+      var out=[label,label+"s",label+"es"];
+      if(/y$/.test(label))out.push(label.slice(0,-1)+"ies");
+      return out;
+    }
+    function aiNegated(text,index,phraseLen){
+      var before=text.slice(Math.max(0,index-32),index);
+      if(/(no|not|without|disable|disabled|never|remove|turn off|stop|dont|don't|isnt|isn't)\b[^,.!?]{0,26}$/.test(before))return true;
+      var after=text.slice(index+phraseLen,index+phraseLen+16);
+      if(/^\s*(is\s+)?(off|disabled|removed)\b/.test(after))return true;
+      return false;
+    }
+    function aiNumberWord(w){
+      var map={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+        eleven:11,twelve:12,twenty:20,thirty:30,forty:40,fifty:50,sixty:60};
+      return map[w]!=null?map[w]:null;
+    }
+    function aiCountAround(text,index,end){
+      var before=text.slice(Math.max(0,index-30),index),m;
+      if((m=/(\d+)\s*(?:-|to)\s*(\d+)\s*(?:x\s*)?$/.exec(before)))
+        return{min:parseInt(m[1],10),max:parseInt(m[2],10)};
+      if((m=/(\d+)\s*(?:x\s*)?$/.exec(before))){
+        var n=parseInt(m[1],10);return{min:n,max:n};
+      }
+      if((m=/(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty)\s+$/.exec(before))){
+        var w=aiNumberWord(m[1]);return{min:w,max:w};
+      }
+      if(/stack of\s+$/.test(before))return{min:64,max:64};
+      if(/(lots of|tons of|loads of|many|heaps of)\s+$/.test(before))return{min:8,max:16};
+      if(/(a few|some|several)\s+$/.test(before))return{min:2,max:5};
+      var after=text.slice(end,end+8);
+      if((m=/^\s*[x×]\s*(\d+)/.exec(after))){var a=parseInt(m[1],10);return{min:a,max:a};}
+      return{min:1,max:1};
+    }
+    function parseAiPrompt(rawText,items,mobs,mode){
+      var original=String(rawText||"");
+      var text=" "+original.toLowerCase().replace(/[’]/g,"'")+" ";
+      var plan={notes:[],enableOutcomes:[],disableOutcomes:[],drops:[],gen:{}};
+      function note(t){if(plan.notes.indexOf(t)<0)plan.notes.push(t);}
+      function enable(id){if(plan.enableOutcomes.indexOf(id)<0)plan.enableOutcomes.push(id);}
+      function disable(id){if(plan.disableOutcomes.indexOf(id)<0)plan.disableOutcomes.push(id);}
+      var outcomeLabel={};
+      LUCKY_OUTCOMES.forEach(function(o){outcomeLabel[o.id]=o.label;});
+
+      var nameMatch=/(?:call it|name it|named)\s+["“]?([a-z0-9][a-z0-9 '\-]{1,38})/i.exec(original);
+      if(nameMatch){
+        plan.name=nameMatch[1].replace(/\s+(and|that|which|with|but)\b.*$/i,"").trim();
+        if(plan.name)note("Name: "+plan.name);
+      }
+      var cmdNameMatch=/(?:^|\s)\/([a-z][a-z0-9_]{1,31})\b/i.exec(original);
+      if(cmdNameMatch){
+        plan.commandName=cmdNameMatch[1].toLowerCase();
+        note("Command name: /"+plan.commandName);
+      }
+      var msgMatch=/["“]([^"”]{2,80})["”]/.exec(original);
+      if(msgMatch&&!/call it|name it/i.test(original.slice(Math.max(0,msgMatch.index-12),msgMatch.index))){
+        plan.message=msgMatch[1].trim();note("Message when broken: “"+plan.message+"”");
+      }
+      Object.keys(AI_COLORS).forEach(function(color){
+        if(plan.color)return;
+        var i=aiFindWord(text,color);
+        if(i>=0&&!aiNegated(text,i,color.length)){
+          plan.color={name:color,hex:AI_COLORS[color]};
+          note("Texture color: "+color);
+        }
+      });
+
+      if(/\brainbow\b/.test(text)&&!/\b(no|not|without)\b[^,.!?]{0,16}\brainbow\b/.test(text)){
+        plan.rainbow=true;note("🌈 Rainbow animated texture: on");
+      }
+      if(mode==="block"&&/\bore\b/.test(text)){
+        plan.ore=true;note("⛏️ Ore mode: underground veins, gem + XP drops");
+      }
+
+      /* generation */
+      var gen=plan.gen;
+      if(/(no|not|without|disable|never|dont|don't)\b[^,.!?]{0,24}\b(generate|generates|generating|generation|spawn naturally|appear naturally)/.test(text)||
+         /\b(only|just)\s+(craft|crafting|creative)\b/.test(text)){
+        gen.enabled=false;note("World generation: off (craft it instead)");
+      }else if(/\b(generate|generates|generating|generation|natural|naturally|find (them|it) in the world|appear in the world|spawns? in the world)\b/.test(text)||
+               /\b(in caves|underground|in the nether|in the end|near the surface|on the surface)\b/.test(text)){
+        gen.enabled=true;
+      }
+      var zoneWords=[["nether",["in the nether","nether"]],["end",["in the end","the end","end dimension"]],
+        ["deep",["deep underground","very deep","deepslate level","deep below"]],
+        ["underground",["underground","in caves","caves","cave","below ground","mining"]],
+        ["surface",["near the surface","on the surface","surface","on land","in fields","in plains","outside","on the ground"]],
+        ["everywhere",["everywhere","all dimensions","anywhere"]]];
+      for(var zi=0;zi<zoneWords.length;zi++){
+        var found=false;
+        for(var zw=0;zw<zoneWords[zi][1].length;zw++){
+          if(aiFindWord(text,zoneWords[zi][1][zw])>=0){found=true;break;}
+        }
+        if(found){
+          if(gen.enabled!==false)gen.enabled=true;
+          gen.zone=zoneWords[zi][0];
+          gen.minY=GEN_ZONES[gen.zone].minY;gen.maxY=GEN_ZONES[gen.zone].maxY;
+          note("Generates "+GEN_ZONES[gen.zone].label);
+          break;
+        }
+      }
+      var rarityWords=[["legendary",["legendary","super rare","extremely rare","ultra rare","almost never"]],
+        ["very_rare",["very rare","really rare","very rarely"]],["rare",["rarely","rare","hard
